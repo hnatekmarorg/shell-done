@@ -13,7 +13,6 @@ An MCP server for sandbox command execution. Define environments in JSON, then e
 
 **Examples:**
 
-- Run `npm test` in Docker without remembering the `docker run` flags
 - Execute sandboxed commands on Windows or macOS via SSH
 - Run `kubectl exec` in a Kubernetes pod without context switching
 
