@@ -1,0 +1,95 @@
+name: ✨ Feature Request
+description: Suggest an idea for shell-done
+title: "[Feature]: "
+labels: ["enhancement", "triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for taking the time to suggest a new feature!
+
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem Statement
+      description: Is your feature request related to a problem? Please describe.
+      placeholder: "I'm always frustrated when..."
+    validations:
+      required: true
+
+  - type: textarea
+    id: solution
+    attributes:
+      label: Proposed Solution
+      description: Describe the solution you'd like to see.
+      placeholder: "I would like shell-done to..."
+    validations:
+      required: true
+
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternative Solutions
+      description: Describe any alternative solutions or features you've considered.
+
+  - type: textarea
+    id: use-case
+    attributes:
+      label: Use Case
+      description: Describe a specific use case or workflow where this feature would be helpful.
+      placeholder: |
+        Example:
+        - I want to...
+        - This would help me...
+
+  - type: textarea
+    id: examples
+    attributes:
+      label: Examples
+      description: Provide examples of how this feature would work, including sample commands or configurations.
+      render: bash
+
+  - type: dropdown
+    id: impact
+    attributes:
+      label: Impact Level
+      description: How impactful would this feature be?
+      options:
+        - Critical (blocking my workflow)
+        - High (significantly improves productivity)
+        - Medium (nice to have)
+        - Low (minor improvement)
+    validations:
+      required: true
+
+  - type: dropdown
+    id: area
+    attributes:
+      label: Feature Area
+      description: Which area of shell-done does this relate to?
+      options:
+        - CLI Commands (render/run)
+        - Environment Configuration
+        - MCP Server
+        - Docker Integration
+        - SSH/Remote Execution
+        - Kubernetes Integration
+        - Security
+        - Documentation
+        - Other
+
+  - type: checkboxes
+    id: checklist
+    attributes:
+      label: Checklist
+      options:
+        - label: I have searched existing issues and this is not a duplicate
+          required: true
+        - label: I have considered potential security implications
+          required: false
+
+  - type: textarea
+    id: additional
+    attributes:
+      label: Additional Context
+      description: Add any other context, screenshots, or mockups about the feature request here.
