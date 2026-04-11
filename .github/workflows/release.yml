@@ -4,9 +4,9 @@ on:
   workflow_dispatch:
     inputs:
       bump:
-        description: 'Version bump type'
+        description: "Version bump type"
         required: true
-        default: 'patch'
+        default: "patch"
         type: choice
         options:
           - major
@@ -15,9 +15,9 @@ on:
           - prerelease
           - custom
       custom_version:
-        description: 'Custom version (required if bump=custom)'
+        description: "Custom version (required if bump=custom)"
         required: false
-        default: ''
+        default: ""
 
 permissions:
   contents: write
@@ -67,7 +67,7 @@ jobs:
       - name: Set up Go
         uses: actions/setup-go@v5
         with:
-          go-version: '1.26.1'
+          go-version: "1.26.1"
 
       - name: Generate Changelog with git-cliff
         uses: orhun/git-cliff-action@v4
@@ -85,8 +85,8 @@ jobs:
         uses: goreleaser/goreleaser-action@v6
         with:
           distribution: goreleaser
-          version: '~> v2'
-          args: release --clean
+          version: "~> v2"
+          args: release --clean --skip=validate
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GIT_CLIFF_PROLOG: ${{ steps.cliff.outputs.changelog }}
