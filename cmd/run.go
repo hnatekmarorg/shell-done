@@ -11,8 +11,16 @@ import (
 )
 
 // Run executes the command in the environment (MCP server)
-func Run() {
-	store, err := server.LoadEnvironmentsAsStore("")
+func Run(args []string) {
+	if len(args) < 1 {
+		fmt.Fprintln(os.Stderr, "Usage: shell-done run <env_file>")
+		fmt.Fprintln(os.Stderr, "  env_file: Path to JSON file containing environment configurations")
+		os.Exit(1)
+	}
+
+	envFile := args[0]
+
+	store, err := server.LoadEnvironmentsAsStore(envFile)
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "Warning: failed to load environments: %v\n", err)
 		store = env.NewEnvironmentStore(make([]*env.Env, 0))

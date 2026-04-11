@@ -57,12 +57,83 @@ docker run --rm --gpus all -v $(pwd):/app -w /app alpine sh -c 'python train.py'
 Start the MCP server for integrated command execution:
 
 ```bash
-shell-done run <env_file> <env_name> <command>
+shell-done run <env_file>
 ```
+
+**Examples:**
+
+```bash
+# Start MCP server with sample environments
+$ shell-done run sampleEnvs/command_template.json
+
+# Start with custom environment configuration
+$ shell-done run ./my-envs.json
+```
+
+The server loads environment configurations from the specified JSON file and listens for MCP protocol messages on stdin/stdout.
+
+### MCP Server Integration
+
+Configure shell-done as an MCP server in your AI tooling:
+
+**Claude Desktop** (`~/Library/Application Support/Claude/claude_desktop_config.json` on macOS):
+
+```json
+{
+  "mcpServers": {
+    "shell-done": {
+      "command": "/path/to/shell-done",
+      "args": ["run"]
+    }
+  }
+}
+```
+
+**Cursor** (`.cursor/mcp.json` in project root or global config):
+
+```json
+{
+  "mcpServers": {
+    "shell-done": {
+      "command": "shell-done",
+      "args": ["run"],
+      "env": {}
+    }
+  }
+}
+```
+
+**Windsurf** (`~/.codeium/windsurf/mcp_config.json`):
+
+```json
+{
+  "mcpServers": {
+    "shell-done": {
+      "command": "/usr/local/bin/shell-done",
+      "args": ["run"]
+    }
+  }
+}
+```
+
+**Zed** (`.zed/settings.json`):
+
+```json
+{
+  "mcp_servers": {
+    "shell-done": {
+      "command": "shell-done",
+      "args": ["run"]
+    }
+  }
+}
+```
+
+After configuration, restart your AI tool. The shell-done MCP server will provide tools for executing commands in defined environments.
 
 ## Environment Configuration
 
-Environment files define execution contexts with variables and command templates. See `sampleEnvs/command_template.json` for examples.
+Environment files define execution contexts with variables and command templates. See [sampleEnvs/command_template.json](sampleEnvs/command_template.json) for examples.
 
 ### Example Environment
 
@@ -93,7 +164,7 @@ Environment files define execution contexts with variables and command templates
 | `docker-test` | Docker test environment |
 | `docker-gpu` | Docker with optional GPU support |
 
-See `sampleEnvs/command_template.json` for complete configurations.
+See [sampleEnvs/command_template.json](sampleEnvs/command_template.json) for complete configurations.
 
 ## License
 

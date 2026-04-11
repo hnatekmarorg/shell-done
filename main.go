@@ -20,7 +20,7 @@ func main() {
 	case "render":
 		handleRender(os.Args[2:])
 	case "run":
-		cmd.Run()
+		cmd.Run(os.Args[2:])
 	case "help", "--help", "-h":
 		printUsage()
 	default:
@@ -38,7 +38,7 @@ Usage:
 
 Commands:
   render <env_file> <env_name> <command>   Expand template for given environment
-  run <env_file> <env_name> <command>      Execute command in environment (MCP server)
+  run <env_file>                           Start MCP server with environment config
   help                                     Show this help message
 
 Render Options:
