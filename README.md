@@ -11,69 +11,72 @@
 
 > Execute first, panic later... Strong protection against shell shock.
 
-An MCP server for sandbox command execution. Define environments in JSON, then execute commands safely across local, Docker, and cloud setups through any MCP-enabled AI tool.
+**shell-done** is an MCP server for sandboxed command execution. Define environments in JSON, then execute commands safely across local, Docker, SSH, and cloud setups through any MCP-enabled AI tool.
 
-**Examples:**
+### Why shell-done?
 
-- Execute sandboxed commands on Windows or macOS via SSH
-- Run `kubectl exec` in a Kubernetes pod without context switching
+- **Safe Execution**: Run commands in isolated environments without risking your system
+- **Environment Management**: Define reusable execution contexts with variables and templates
+- **Multi-Platform**: Works with local shells, Docker containers, SSH connections, and Kubernetes
+- **AI Integration**: Seamlessly execute commands through Claude Desktop, Cursor, Windsurf, Zed, and more
 
-## Quick Start
+### Quick Start
 
-1. **Install:** `go install github.com/hnatekmarorg/shell-done@latest`
-2. **Create env file:** Copy [sampleEnvs/command_template.json](sampleEnvs/command_template.json)
-3. **Connect to MCP:** Add shell-done to your AI tool's MCP config (see below)
-4. **Run commands:** Ask your AI assistant to execute commands in your defined environments
-
-## Installation
+**Option 1: Install from Go**
 
 ```bash
 go install github.com/hnatekmarorg/shell-done@latest
+export PATH=$PATH:$(go env GOPATH)/bin
 ```
 
-Or download the binary from releases.
+**Option 2: Download Binary**
 
-## Usage
+Download the latest release from [GitHub Releases](https://github.com/hnatekmarorg/shell-done/releases) and add it to your PATH.
 
-### Render a Command Template
-
-Preview how a command executes in a specific environment:
+**Then:**
 
 ```bash
-shell-done render <env_file> <env_name> <command>
+# Create environment file
+cp sampleEnvs/command_template.json my-envs.json
+
+# Start MCP server
+shell-done run my-envs.json
 ```
+
+## CLI Commands
+
+### Render: Preview Commands
+
+Preview how a command will execute in a specific environment:
+
+```bash
+shell-done render <env_file> <env_name> <command> [options]
+```
+
+> **Security Note:** Always test commands with `render` first to verify proper escaping and prevent agent injection attacks. This is your safety check before executing commands through the MCP server.
+
+**Options:**
+
+| Flag | Description |
+|------|-------------|
+| `--var KEY=VALUE` | Override environment variables |
+| `--json` | Output as JSON |
 
 **Examples:**
 
 ```bash
-# Render command for Docker development environment
-$ shell-done render sampleEnvs/command_template.json docker-dev "npm test"
-docker run --rm -v $(pwd):/app -w /app -e NODE_ENV=development alpine:latest sh -c 'npm test'
+# Docker development environment
+shell-done render sampleEnvs/command_template.json docker-dev "npm test"
+# → docker run --rm -v $(pwd):/app -w /app -e NODE_ENV=development alpine:latest sh -c 'npm test'
 
-# Render with variable override
-$ shell-done render sampleEnvs/command_template.json docker-dev "npm test" --var NODE_ENV=production
-docker run --rm -v $(pwd):/app -w /app -e NODE_ENV=production alpine:latest sh -c 'npm test'
+# Override variables
+shell-done render sampleEnvs/command_template.json docker-dev "npm test" --var NODE_ENV=production
 
-# Output as JSON
-$ shell-done render sampleEnvs/command_template.json docker-dev "npm test" --json
-{
-  "command": "docker run --rm -v $(pwd):/app -w /app -e NODE_ENV=development alpine:latest sh -c 'npm test'",
-  "env": "docker-dev",
-  "vars": {
-    "NODE_ENV": "development"
-  }
-}
-
-# Docker test environment
-$ shell-done render sampleEnvs/command_template.json docker-test "npm run lint"
-docker run --rm -v $(pwd):/app -w /app -e CI=false node:18 sh -c 'npm run lint'
-
-# Docker GPU environment with GPU enabled
-$ shell-done render sampleEnvs/command_template.json docker-gpu "python train.py" --var GPU=true
-docker run --rm --gpus all -v $(pwd):/app -w /app alpine sh -c 'python train.py'
+# JSON output for scripting
+shell-done render sampleEnvs/command_template.json docker-dev "npm test" --json
 ```
 
-### Run Commands via MCP Server
+### Run: Start MCP Server
 
 Start the MCP server for AI-integrated command execution:
 
@@ -81,23 +84,13 @@ Start the MCP server for AI-integrated command execution:
 shell-done run <env_file>
 ```
 
-**Examples:**
+The server loads environment configurations and listens for MCP protocol messages on stdin/stdout.
 
-```bash
-# Start MCP server with sample environments
-$ shell-done run sampleEnvs/command_template.json
-
-# Start with custom environment configuration
-$ shell-done run ./my-envs.json
-```
-
-The server loads environment configurations from the specified JSON file and listens for MCP protocol messages on stdin/stdout.
-
-### MCP Server Integration
+## MCP Server Integration
 
 Add shell-done to your AI tool's MCP configuration:
 
-**Claude Desktop** (`~/Library/Application Support/Claude/claude_desktop_config.json`):
+**Claude Desktop** (`~/Library/Application Support/Claude/claude_desktop_config.json` on macOS, `%APPDATA%/Claude/claude_desktop_config.json` on Windows):
 
 ```json
 {
@@ -110,15 +103,13 @@ Add shell-done to your AI tool's MCP configuration:
 }
 ```
 
-**Cursor**, **Windsurf**, **Zed**: Same config structure, use absolute path.
-
-**Note:** Replace `/absolute/path/to/envs.json` with your environment file path. Restart your AI tool after configuration.
+> **Note:** Use absolute paths. Restart your AI tool after configuration.
 
 ## Environment Configuration
 
-Environment files define execution contexts with variables and command templates. See [sampleEnvs/command_template.json](sampleEnvs/command_template.json) for examples.
+Environment files define execution contexts with variables and command templates. See [sampleEnvs/command_template.json](sampleEnvs/command_template.json) for complete examples.
 
-### Example Environment
+### Environment Structure
 
 ```json
 {
@@ -133,12 +124,24 @@ Environment files define execution contexts with variables and command templates
 }
 ```
 
+### Fields
+
+| Field | Description |
+|-------|-------------|
+| `shell` | Shell to use for command execution |
+| `vars` | Default environment variables |
+| `description` | Human-readable description |
+| `command_template` | Go template for command construction |
+
 ### Template Syntax
 
-- `{{.Command}}` - The command to execute
-- `{{.Vars.KEY}}` - Environment variable values
+| Template | Description |
+|----------|-------------|
+| `{{.Command}}` | The command to execute |
+| `{{.Vars.KEY}}` | Environment variable values |
+| `{{.Vars.KEY|default "value"}}` | Variable with default fallback |
 
-## Available Sample Environments
+## Sample Environments
 
 | Environment   | Description                       |
 |---------------|-----------------------------------|
@@ -149,22 +152,30 @@ Environment files define execution contexts with variables and command templates
 
 See [sampleEnvs/command_template.json](sampleEnvs/command_template.json) for full configurations.
 
+## Use Cases
+
+- **Cross-Platform Development**: Execute commands on remote machines via SSH
+- **Containerized Workflows**: Run commands in Docker without leaving your editor
+- **Kubernetes Operations**: Execute `kubectl exec` directly from your AI assistant
+- **CI/CD Testing**: Preview how commands will run in different environments
+- **Team Standardization**: Share environment configs across your team
+
 ## Troubleshooting
 
-**`shell-done: command not found`**
-
-Add Go bin to your PATH:
-
-```bash
-export PATH=$PATH:$(go env GOPATH)/bin
-```
-
-**Windows users:** Configure environments to use `powershell` or `cmd` instead of `bash`.
+| Issue | Solution |
+|-------|----------|
+| `shell-done: command not found` | Add to PATH: `export PATH=$PATH:$(go env GOPATH)/bin` |
+| Command fails on Windows | Use `powershell` or `cmd` as shell in environment config |
+| MCP server not connecting | Verify absolute path in config, restart AI tool |
 
 ## Contributing
 
-Contributions welcome! Open an issue or submit a PR.
+Contributions are welcome! Please:
+
+1. Fork the repository
+2. Create a feature branch
+3. Submit a pull request
 
 ## License
 
-MIT
+MIT License - see [LICENSE](LICENSE) for details.
