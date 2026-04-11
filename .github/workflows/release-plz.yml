@@ -37,7 +37,7 @@ jobs:
 
       - name: Install release-plz
         run: |
-          curl -L https://github.com/MarcoIeni/release-plz/releases/download/v0.3.112/release-plz-x86_64-unknown-linux-gnu.tar.gz | tar xz
+          curl -L https://github.com/release-plz/release-plz/releases/download/release-plz-v0.3.157/release-plz-x86_64-unknown-linux-gnu.tar.gz | tar xz
           chmod +x release-plz
           sudo mv release-plz /usr/local/bin/
 
