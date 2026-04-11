@@ -11,46 +11,27 @@ import (
 
 // EnvironmentConfig represents the JSON structure for environment configuration
 type EnvironmentConfig struct {
-	Shell           string            `json:"shell"`                           // Shell for command execution
-	Vars            map[string]string `json:"vars"`                            // Environment variables for command execution
-	Description     string            `json:"description"`                     // User provided description for agent
-	CommandTemplate string            `json:"command_template"`                // Go template styled command
+	Shell           string            `json:"shell"`
+	Vars            map[string]string `json:"vars"`
+	Description     string            `json:"description"`
+	CommandTemplate string            `json:"command_template"`
 }
 
 // Env defines single environment
 type Env struct {
-	// Go template styled command
 	commandTemplate *template.Template
-	// Shell specification for command execution
-	shell string
-	// Working directory for command execution
-	cwd string
-	// Environment variables for command execution
-	vars map[string]string
-	// User provided description for agent
-	description string
-	// Environment name
-	name string
+	shell           string
+	vars            map[string]string
+	description     string
+	name            string
 }
 
-// New creates a new Env with the given command template
-func New(command string) *Env {
-	t, err := template.New("command").Parse(command)
-	if err != nil {
-		panic(err)
-	}
-	return &Env{
-		commandTemplate: t,
-	}
-}
-
-// NewFromConfig creates a new Env from EnvironmentConfig struct
-func NewFromConfig(name string, config EnvironmentConfig) *Env {
+// newFromConfig creates a new Env from EnvironmentConfig struct
+func newFromConfig(name string, config EnvironmentConfig) *Env {
 	t, err := template.New("command").Parse(config.CommandTemplate)
 	if err != nil {
 		panic(err)
 	}
-	// Use default shell if not specified
 	shell := config.Shell
 	if shell == "" {
 		shell = getDefaultShell()
@@ -76,23 +57,12 @@ func LoadFromFile(path string) ([]*Env, error) {
 		return nil, fmt.Errorf("failed to parse environments JSON: %w", err)
 	}
 
-	// Convert to Env objects
 	var envs []*Env
 	for name, config := range envConfigs {
-		envs = append(envs, NewFromConfig(name, config))
+		envs = append(envs, newFromConfig(name, config))
 	}
 
 	return envs, nil
-}
-
-// GetDescription returns the description of the environment
-func (e *Env) GetDescription() string {
-	return e.description
-}
-
-// GetName returns the name of the environment
-func (e *Env) GetName() string {
-	return e.name
 }
 
 // Info returns formatted information about the environment
@@ -104,52 +74,29 @@ func (e *Env) Info() string {
 	if e.shell != "" {
 		info += fmt.Sprintf("Shell: %s\n", e.shell)
 	}
-	if e.cwd != "" {
-		info += fmt.Sprintf("Working Directory: %s\n", e.cwd)
-	}
+
 	if len(e.vars) > 0 {
 		info += "Variables:\n"
-		for k, v := range e.vars {
-			info += fmt.Sprintf("  %s=%s\n", k, v)
+		for varName, varValue := range e.vars {
+			info += fmt.Sprintf("  %s=%s\n", varName, varValue)
 		}
 	}
 	return info
 }
 
-// NewWithConfig creates a new Env with shell, cwd, and vars configuration
-func NewWithConfig(command string, shell string, cwd string, vars map[string]string) *Env {
+// NewWithConfig creates a new Env with shell and vars configuration
+func NewWithConfig(command string, shell string, vars map[string]string) *Env {
 	t, err := template.New("command").Parse(command)
 	if err != nil {
 		panic(err)
 	}
-	// Use default shell if not specified
 	if shell == "" {
 		shell = getDefaultShell()
 	}
 	return &Env{
 		commandTemplate: t,
 		shell:           shell,
-		cwd:             cwd,
 		vars:            vars,
-	}
-}
-
-// NewWithConfigAndDescription creates a new Env with description
-func NewWithConfigAndDescription(command string, shell string, cwd string, vars map[string]string, description string) *Env {
-	t, err := template.New("command").Parse(command)
-	if err != nil {
-		panic(err)
-	}
-	// Use default shell if not specified
-	if shell == "" {
-		shell = getDefaultShell()
-	}
-	return &Env{
-		commandTemplate: t,
-		shell:           shell,
-		cwd:             cwd,
-		vars:            vars,
-		description:     description,
 	}
 }
 
@@ -162,54 +109,37 @@ func getDefaultShell() string {
 // Run executes the command in the configured environment.
 // If dryRun is true, it only prints what would be executed without running it.
 func (e *Env) Run(command string, dryRun bool) (string, error) {
-	// Expand any templates in the command
 	expandedCommand, err := e.expandTemplate(command)
 	if err != nil {
 		return "", fmt.Errorf("template expansion failed: %w", err)
 	}
 
-	// Determine the shell to use
 	shell := e.shell
 	if shell == "" {
 		shell = getDefaultShell()
 	}
 
-	// Dry-run mode: display command without executing
 	if dryRun {
 		displayCmd := fmt.Sprintf("Would execute: %s -c %q", shell, expandedCommand)
-		if e.cwd != "" {
-			displayCmd += fmt.Sprintf(" in %q", e.cwd)
-		}
 		if len(e.vars) > 0 {
 			displayCmd += fmt.Sprintf(" with vars: %v", e.vars)
 		}
 		return displayCmd, nil
 	}
 
-	// Build the command using os/exec
 	cmd := exec.Command(shell, "-c", expandedCommand)
 
-	// Set working directory if specified
-	if e.cwd != "" {
-		cmd.Dir = e.cwd
-	}
-
-	// Set environment variables
 	if len(e.vars) > 0 {
-		// Start with current environment
 		cmd.Env = os.Environ()
-		// Add/override with configured vars
 		for k, v := range e.vars {
 			cmd.Env = append(cmd.Env, fmt.Sprintf("%s=%s", k, v))
 		}
 	}
 
-	// Capture stdout and stderr
 	var stdout, stderr bytes.Buffer
 	cmd.Stdout = &stdout
 	cmd.Stderr = &stderr
 
-	// Execute the command
 	err = cmd.Run()
 	output := stdout.String()
 	if stderr.Len() > 0 {
@@ -225,14 +155,21 @@ func (e *Env) Run(command string, dryRun bool) (string, error) {
 
 // expandTemplate expands Go templates in the command string
 func (e *Env) expandTemplate(command string) (string, error) {
-	// If there's no template, return as-is
 	if e.commandTemplate == nil {
 		return command, nil
 	}
 
-	// For now, just return the command - template expansion can be enhanced later
-	// This preserves the original behavior while allowing for future enhancement
-	return command, nil
+	var buf bytes.Buffer
+	ctx := map[string]interface{}{
+		"Command": command,
+		"Vars":    e.vars,
+	}
+	err := e.commandTemplate.Execute(&buf, ctx)
+	if err != nil {
+		return "", fmt.Errorf("template execution failed: %w", err)
+	}
+
+	return buf.String(), nil
 }
 
 // EnvironmentStore manages a collection of environments with cached lookup

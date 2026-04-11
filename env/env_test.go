@@ -1,17 +1,14 @@
-package main
+package env
 
 import (
 	"os"
 	"path/filepath"
 	"testing"
-
-	"github.com/hnatekmarorg/shell-done/env"
-	"github.com/hnatekmarorg/shell-done/server"
 )
 
 // TestSuccessfulCommandExecution tests that a valid command executes successfully
 func TestSuccessfulCommandExecution(t *testing.T) {
-	e := env.NewWithConfig("echo hello", "bash", "", nil)
+	e := NewWithConfig("echo hello", "bash", nil)
 	result, err := e.Run("echo hello", false)
 	if err != nil {
 		t.Fatalf("Expected no error, got: %v", err)
@@ -23,7 +20,7 @@ func TestSuccessfulCommandExecution(t *testing.T) {
 
 // TestDryRunModeBehavior tests that dry-run mode doesn't execute commands
 func TestDryRunModeBehavior(t *testing.T) {
-	e := env.NewWithConfig("echo hello", "bash", "", nil)
+	e := NewWithConfig("echo hello", "bash", nil)
 	result, err := e.Run("echo hello", true)
 	if err != nil {
 		t.Fatalf("Expected no error, got: %v", err)
@@ -51,7 +48,7 @@ func TestShellSpecificationHandling(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			e := env.NewWithConfig(tt.command, tt.shell, "", nil)
+			e := NewWithConfig(tt.command, tt.shell, nil)
 			result, err := e.Run(tt.command, false)
 			if err != nil {
 				t.Fatalf("Expected no error, got: %v", err)
@@ -66,7 +63,7 @@ func TestShellSpecificationHandling(t *testing.T) {
 // TestEnvironmentVariableInjection tests that env vars are set correctly
 func TestEnvironmentVariableInjection(t *testing.T) {
 	vars := map[string]string{"TEST_VAR": "test_value"}
-	e := env.NewWithConfig("echo $TEST_VAR", "bash", "", vars)
+	e := NewWithConfig("echo $TEST_VAR", "bash", vars)
 	result, err := e.Run("echo $TEST_VAR", false)
 	if err != nil {
 		t.Fatalf("Expected no error, got: %v", err)
@@ -76,26 +73,9 @@ func TestEnvironmentVariableInjection(t *testing.T) {
 	}
 }
 
-// TestWorkingDirectorySetting tests that cwd is set correctly
-func TestWorkingDirectorySetting(t *testing.T) {
-	// Create a temp directory for testing
-	tmpDir := t.TempDir()
-
-	e := env.NewWithConfig("pwd", "bash", tmpDir, nil)
-	result, err := e.Run("pwd", false)
-	if err != nil {
-		t.Fatalf("Expected no error, got: %v", err)
-	}
-
-	// The result should contain the temp directory path
-	if result != tmpDir+"\n" {
-		t.Errorf("Expected %q, got: %q", tmpDir+"\n", result)
-	}
-}
-
 // TestErrorHandlingForInvalidCommands tests error handling
 func TestErrorHandlingForInvalidCommands(t *testing.T) {
-	e := env.NewWithConfig("nonexistent_command_xyz", "bash", "", nil)
+	e := NewWithConfig("nonexistent_command_xyz", "bash", nil)
 	result, err := e.Run("nonexistent_command_xyz", false)
 	if err == nil {
 		t.Fatal("Expected error for invalid command, got nil")
@@ -120,43 +100,50 @@ func TestJSONConfigurationLoading(t *testing.T) {
 		}
 	}`
 
-	if err := os.WriteFile(configPath, []byte(config), 0644); err != nil {
+	if err := os.WriteFile(configPath, []byte(config), 0o644); err != nil {
 		t.Fatalf("Failed to write test config: %v", err)
 	}
 
-	envConfigs, err := server.LoadEnvironments(configPath)
+	envs, err := LoadFromFile(configPath)
 	if err != nil {
 		t.Fatalf("Expected no error, got: %v", err)
 	}
 
-	if len(envConfigs) != 1 {
-		t.Fatalf("Expected 1 environment, got %d", len(envConfigs))
+	if len(envs) != 1 {
+		t.Fatalf("Expected 1 environment, got %d", len(envs))
 	}
 
-	envConfig, ok := envConfigs["test-env"]
-	if !ok {
+	// Find test-env (map order is not guaranteed)
+	var testEnv *Env
+	for _, e := range envs {
+		if e.name == "test-env" {
+			testEnv = e
+			break
+		}
+	}
+	if testEnv == nil {
 		t.Fatal("Expected 'test-env' environment")
 	}
 
-	if envConfig.Shell != "bash" {
-		t.Errorf("Expected shell 'bash', got %q", envConfig.Shell)
+	if testEnv.shell != "bash" {
+		t.Errorf("Expected shell 'bash', got %q", testEnv.shell)
 	}
-	if envConfig.Vars["KEY"] != "value" {
-		t.Errorf("Expected KEY='value', got %q", envConfig.Vars["KEY"])
+	if testEnv.vars["KEY"] != "value" {
+		t.Errorf("Expected KEY='value', got %q", testEnv.vars["KEY"])
 	}
-	if envConfig.Description != "Test environment" {
-		t.Errorf("Expected description 'Test environment', got %q", envConfig.Description)
+	if testEnv.description != "Test environment" {
+		t.Errorf("Expected description 'Test environment', got %q", testEnv.description)
 	}
 }
 
 // TestMissingConfigurationFileHandling tests graceful handling of missing files
 func TestMissingConfigurationFileHandling(t *testing.T) {
-	envConfigs, err := server.LoadEnvironments("/nonexistent/path/config.json")
-	if err != nil {
-		t.Fatalf("Expected no error for missing file, got: %v", err)
+	envs, err := LoadFromFile("/nonexistent/path/config.json")
+	if err == nil {
+		t.Fatal("Expected error for missing file, got nil")
 	}
-	if len(envConfigs) != 0 {
-		t.Errorf("Expected empty map for missing file, got %d environments", len(envConfigs))
+	if len(envs) != 0 {
+		t.Errorf("Expected empty slice for missing file, got %d environments", len(envs))
 	}
 }
 
@@ -169,29 +156,90 @@ func TestDefaultPathHandling(t *testing.T) {
 	defer os.Chdir(oldWd)
 
 	config := `{"default-env": {"shell": "sh"}}`
-	if err := os.WriteFile("environments.json", []byte(config), 0644); err != nil {
+	if err := os.WriteFile("environments.json", []byte(config), 0o644); err != nil {
 		t.Fatalf("Failed to write test config: %v", err)
 	}
 
-	envConfigs, err := server.LoadEnvironments("")
+	envs, err := LoadFromFile("environments.json")
 	if err != nil {
 		t.Fatalf("Expected no error, got: %v", err)
 	}
 
-	if len(envConfigs) != 1 {
-		t.Fatalf("Expected 1 environment, got %d", len(envConfigs))
+	if len(envs) != 1 {
+		t.Fatalf("Expected 1 environment, got %d", len(envs))
 	}
 }
 
 // TestDryRunWithTemplateExpansion tests dry-run with template commands
 func TestDryRunWithTemplateExpansion(t *testing.T) {
-	// Note: Template expansion is a placeholder in current implementation
-	e := env.NewWithConfig("echo {{.name}}", "bash", "", nil)
-	result, err := e.Run("echo hello", true)
+	// Template expansion is now functional
+	e := NewWithConfig("echo {{.Command}}", "bash", nil)
+	result, err := e.Run("hello", true)
 	if err != nil {
 		t.Fatalf("Expected no error, got: %v", err)
 	}
 	if result == "" {
 		t.Error("Expected dry-run output")
+	}
+}
+
+// TestTemplateExpansion tests that templates are properly expanded
+func TestTemplateExpansion(t *testing.T) {
+	vars := map[string]string{"NAME": "world"}
+	e := NewWithConfig("echo Hello {{.Vars.NAME}}", "bash", vars)
+	result, err := e.Run("echo test", false)
+	if err != nil {
+		t.Fatalf("Expected no error, got: %v", err)
+	}
+	if result != "Hello world\n" {
+		t.Errorf("Expected 'Hello world\\n', got: %q", result)
+	}
+}
+
+// TestInfoMethod tests the Info() method for logging
+func TestInfoMethod(t *testing.T) {
+	vars := map[string]string{"KEY": "value"}
+	e := NewWithConfig("echo test", "bash", vars)
+	e.description = "Test description"
+
+	info := e.Info()
+
+	if info == "" {
+		t.Error("Expected non-empty Info output")
+	}
+}
+
+// TestEnvironmentStore tests the EnvironmentStore
+func TestEnvironmentStore(t *testing.T) {
+	e1 := NewWithConfig("echo one", "bash", nil)
+	e1.name = "env1"
+	e2 := NewWithConfig("echo two", "bash", nil)
+	e2.name = "env2"
+
+	store := NewEnvironmentStore([]*Env{e1, e2})
+
+	if store.Len() != 2 {
+		t.Errorf("Expected store length 2, got %d", store.Len())
+	}
+
+	// Test Get
+	retrieved := store.Get("env1")
+	if retrieved == nil {
+		t.Fatal("Expected to find env1")
+	}
+	if retrieved != e1 {
+		t.Error("Expected same env instance")
+	}
+
+	// Test Get non-existent
+	missing := store.Get("nonexistent")
+	if missing != nil {
+		t.Error("Expected nil for non-existent env")
+	}
+
+	// Test GetAll
+	all := store.GetAll()
+	if len(all) != 2 {
+		t.Errorf("Expected 2 environments, got %d", len(all))
 	}
 }

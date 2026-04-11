@@ -12,34 +12,34 @@ import (
 )
 
 const (
-	SandboxToolName = "sandbox"
-	SandboxDesc     = "Runs command in sandboxed environment"
-	EnvArgName      = "environment"
-	EnvDesc         = "Name of the environment to run in (use list-environments tool to discover names)"
-	CmdArgName      = "command"
-	CmdDesc         = "Command to run inside sandboxed env"
+	sandboxToolName = "sandbox"
+	sandboxDesc     = "Runs command in sandboxed environment"
+	envArgName      = "environment"
+	envDesc         = "Name of the environment to run in (use list-environments tool to discover names)"
+	cmdArgName      = "command"
+	cmdDesc         = "Command to run inside sandboxed env"
 )
 
-// InitSandboxTool initializes the sandbox tool on the given MCPServer
-func InitSandboxTool(s *server.MCPServer, store *env.EnvironmentStore) {
-	envArg := mcp.WithString(EnvArgName,
+// initSandboxTool initializes the sandbox tool on the given MCPServer
+func initSandboxTool(s *server.MCPServer, store *env.EnvironmentStore) {
+	envArg := mcp.WithString(envArgName,
 		mcp.Required(),
-		mcp.Description(EnvDesc))
-	commandArg := mcp.WithString(CmdArgName,
+		mcp.Description(envDesc))
+	commandArg := mcp.WithString(cmdArgName,
 		mcp.Required(),
-		mcp.Description(CmdDesc))
-	tool := mcp.NewTool(SandboxToolName,
-		mcp.WithDescription(SandboxDesc),
+		mcp.Description(cmdDesc))
+	tool := mcp.NewTool(sandboxToolName,
+		mcp.WithDescription(sandboxDesc),
 		envArg,
 		commandArg,
 	)
 	s.AddTool(tool,
 		func(ctx context.Context, request mcp.CallToolRequest) (*mcp.CallToolResult, error) {
-			envName, err := request.RequireString(EnvArgName)
+			envName, err := request.RequireString(envArgName)
 			if err != nil {
 				return mcp.NewToolResultError(err.Error()), nil
 			}
-			command, err := request.RequireString(CmdArgName)
+			command, err := request.RequireString(cmdArgName)
 			if err != nil {
 				return mcp.NewToolResultError(err.Error()), nil
 			}

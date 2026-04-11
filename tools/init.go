@@ -8,6 +8,6 @@ import (
 
 // Init initializes all tools on the given MCPServer
 func Init(s *server.MCPServer, store *env.EnvironmentStore) {
-	InitSandboxTool(s, store)
-	InitListEnvironmentsTool(s, store)
+	initSandboxTool(s, store)
+	initListEnvironmentsTool(s, store)
 }

@@ -10,14 +10,14 @@ import (
 )
 
 const (
-	ListEnvsToolName   = "list-environments"
-	ListEnvsDesc       = "List all available environments with their names. Use this tool to discover environment names before using the sandbox tool."
+	listEnvsToolName = "list-environments"
+	listEnvsDesc     = "List all available environments with their names. Use this tool to discover environment names before using the sandbox tool."
 )
 
-// InitListEnvironmentsTool initializes the list-environments tool on the given MCPServer
-func InitListEnvironmentsTool(s *server.MCPServer, store *env.EnvironmentStore) {
-	tool := mcp.NewTool(ListEnvsToolName,
-		mcp.WithDescription(ListEnvsDesc))
+// initListEnvironmentsTool initializes the list-environments tool on the given MCPServer
+func initListEnvironmentsTool(s *server.MCPServer, store *env.EnvironmentStore) {
+	tool := mcp.NewTool(listEnvsToolName,
+		mcp.WithDescription(listEnvsDesc))
 
 	s.AddTool(tool, func(ctx context.Context, request mcp.CallToolRequest) (*mcp.CallToolResult, error) {
 		if store.Len() == 0 {
