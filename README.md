@@ -154,4 +154,4 @@ See [sampleEnvs/command_template.json](sampleEnvs/command_template.json) for:
 
 ## License
 
-MIT - see [LICENSE](LICENSE)
+[MIT](LICENSE)
