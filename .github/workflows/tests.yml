@@ -6,8 +6,16 @@ name: Tests
 on:
   push:
     branches: ["main"]
+    paths:
+      - "**/*"
+      - "!README.md"
+      - "!docs/**"
   pull_request:
     branches: ["main"]
+    paths:
+      - "**/*"
+      - "!README.md"
+      - "!docs/**"
 
 jobs:
   build:
