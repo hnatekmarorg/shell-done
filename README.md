@@ -39,8 +39,7 @@
 - [Quick Start](#quick-start)
 - [CLI Commands](#cli-commands)
 - [Environment Configuration](#environment-configuration)
-- [Security Patterns](#security-patterns)
-- [Sample Environments](#sample-environments)
+- [Security](#security)
 - [Troubleshooting](#troubleshooting)
 
 ---
@@ -56,9 +55,7 @@ export PATH=$PATH:$(go env GOPATH)/bin
 
 **2. Create Environment File:**
 
-```bash
-cp sampleEnvs/command_template.json my-envs.json
-```
+Copy the secure configuration from the [Security](#security) section above into a file like `my-envs.json`.
 
 **3. Configure MCP:**
 
@@ -96,8 +93,8 @@ shell-done render <env_file> <env_name> <command> [--var KEY=VALUE] [--json]
 **Example:**
 
 ```bash
-shell-done render my-envs.json docker-dev "npm test"
-shell-done render my-envs.json docker-dev "npm test" --var NODE_ENV=test --json
+shell-done render my-envs.json secure "npm test"
+shell-done render my-envs.json secure "npm test" --var NODE_ENV=test --json
 ```
 
 ### `run` - Start MCP Server
@@ -142,81 +139,48 @@ Environment files are JSON with named configurations:
 
 ---
 
-## Security Patterns
+## Security
 
-### Pattern 1: Base64 Encoding (Prevents Shell Injection)
+**shell-done executes commands. Use the secure configuration below for AI-generated commands.**
+
+### Secure Default (Recommended)
+
+Create your environment file with this configuration:
 
 ```json
 {
-  "safe-shell": {
+  "secure": {
     "shell": "sh",
-    "command_template": "echo '{{.Command | base64}}' | base64 -d | sh"
+    "command_template": "docker run --rm --tmpfs /tmp --cap-drop=ALL -v $(pwd):$(pwd) -w /app alpine:latest sh -c 'echo \"{{.Command | base64}}\" | base64 -d | sh'"
   }
 }
 ```
 
-**What it does**: Prevents quote-breaking and shell metacharacter injection.
+**Use the `secure` environment name** in your MCP configuration when working with AI-generated commands.
 
-**What it doesn't do**: Prevent the command itself from being malicious.
+### What This Protects Against
 
-### Pattern 2: Docker Isolation (Runtime Sandboxing)
+| Protection | Prevents |
+|------------|----------|
+| `base64` encoding | Shell metacharacter injection (quotes, pipes, `&&`) |
+| `--cap-drop=ALL` | Privilege escalation attacks |
 
-```json
-{
-  "docker-isolated": {
-    "shell": "sh",
-    "command_template": "docker run --rm --read-only --tmpfs /tmp --cap-drop=ALL -v $(pwd):/app:ro -w /app alpine:latest sh -c 'echo \"{{.Command | base64}}\" | base64 -d | sh'"
-  }
-}
+### What It Doesn't Prevent
+
+- Network attacks (container can still make outbound requests)
+- Resource exhaustion (no CPU/memory limits)
+- Reading your files (read-only volumes can still be read)
+
+### Testing Your Configuration
+
+Before connecting to your AI assistant, test with the CLI:
+
+```bash
+# Preview how a command will be executed
+shell-done render ./my-envs.json secure "echo hello"
+
+# Verify the output looks safe before using in MCP
 ```
-
-**Hardening flags used**:
-
-| Flag | Purpose |
-|------|---------|
-| `--read-only` | Filesystem is read-only |
-| `--tmpfs /tmp` | Writable directory for temp files |
-| `--cap-drop=ALL` | No Linux capabilities |
-| `:ro` volume | Read-only volume mount |
-
-### Pattern 3: Trusted Environment (No Additional Hardening)
-
-```json
-{
-  "local": {
-    "shell": "bash",
-    "command_template": "{{.Command}}"
-  }
-}
-```
-
-**Use case**: Your own commands, no AI input.
-
-**Warning**: Direct shell execution. Only use with trusted input.
-
----
-
-## Sample Environments
-
-See [sampleEnvs/command_template.json](sampleEnvs/command_template.json) for ready-to-use configurations:
-
-| Environment | Security Level | Use Case |
-|-------------|----------------|----------|
-| `local` | ⚠️ Untrusted-unsafe | Your own commands, no isolation |
-| `docker-dev` | 🔒 Docker isolated | Development with writable workspace |
-| `docker-test` | 🔒 Docker isolated | Testing with Node.js preinstalled |
-| `docker-secure` | 🛡️ Hardened | Untrusted commands (read-only, no caps) |
-
----
-
-## Threat Model Guide
-
-| Your Setup | Recommended Pattern |
-|------------|-------------------|
-| AI generates all commands | Docker hardened + base64 |
-| AI generates commands, you review | Docker isolated + base64 |
-| You type commands, no AI | Local or Docker dev |
-| Production automation | Docker hardened + audit logging |
 
 ---
 
