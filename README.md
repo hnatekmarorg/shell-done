@@ -7,6 +7,7 @@
 [![Go](https://img.shields.io/badge/Go-1.26.1+-00ADD8?logo=go)](https://go.dev)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 ![GitHub Release](https://img.shields.io/github/v/release/hnatekmarorg/shell-done)
+[![Tests](https://github.com/hnatekmarorg/shell-done/actions/workflows/tests.yml/badge.svg)](https://github.com/hnatekmarorg/shell-done/actions/workflows/tests.yml)
 
 > Execute first, panic later... Strong protection against shell shock.
 
