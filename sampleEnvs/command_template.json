@@ -2,7 +2,8 @@
   "local": {
     "shell": "bash",
     "vars": {},
-    "description": "Local execution with secure base64 encoding",
+    "description": "Local shell - TRUSTED INPUT ONLY. No container isolation.",
+    "security_note": "Direct shell execution. base64 only prevents accidental injection, not malicious input.",
     "command_template": "echo {{.Command | base64}} | base64 -d | bash"
   },
   "docker-dev": {
@@ -10,7 +11,8 @@
     "vars": {
       "NODE_ENV": "development"
     },
-    "description": "Docker development environment with secure base64 encoding",
+    "description": "Docker dev - ISOLATED but writable volume. Good for dev, not untrusted input.",
+    "security_note": "Docker provides isolation. Volume mount is writable. Avoid for untrusted commands.",
     "command_template": "docker run --rm -v $(pwd):/app -w /app -e NODE_ENV={{.Vars.NODE_ENV}} alpine:latest bash -c 'echo {{.Command | base64}} | base64 -d | bash'"
   },
   "docker-test": {
@@ -18,7 +20,8 @@
     "vars": {
       "CI": "false"
     },
-    "description": "Docker test environment with secure base64 encoding",
+    "description": "Docker test - ISOLATED with Node 18. Writable volume.",
+    "security_note": "Docker isolated. Uses heavier node:18 image. Writable volume mount.",
     "command_template": "docker run --rm -v $(pwd):/app -w /app -e CI={{.Vars.CI}} node:18 bash -c 'echo {{.Command | base64}} | base64 -d | bash'"
   },
   "docker-gpu": {
@@ -26,7 +29,15 @@
     "vars": {
       "GPU": "false"
     },
-    "description": "Docker with optional GPU support and secure base64 encoding",
+    "description": "Docker GPU - ISOLATED with optional GPU passthrough. Increased attack surface.",
+    "security_note": "GPU access increases attack surface. Writable volume. Use only when GPU is required.",
     "command_template": "docker run --rm {{if eq .Vars.GPU \"true\"}}--gpus all{{end}} -v $(pwd):/app -w /app alpine bash -c 'echo {{.Command | base64}} | base64 -d | bash'"
+  },
+  "docker-secure": {
+    "shell": "sh",
+    "vars": {},
+    "description": "HARDENED - Read-only fs, no caps, tmpfs for /tmp. Safe for untrusted input.",
+    "security_note": "Production hardening: --read-only, --cap-drop=ALL, --tmpfs /tmp, volume :ro. Use for untrusted commands.",
+    "command_template": "docker run --rm --read-only --tmpfs /tmp --cap-drop=ALL -v $(pwd):/app:ro -w /app alpine:latest sh -c 'echo \"{{.Command | base64}}\" | base64 -d | sh'"
   }
 }

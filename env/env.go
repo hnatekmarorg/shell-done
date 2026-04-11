@@ -89,8 +89,8 @@ func (e *Env) Info() string {
 	return info
 }
 
-// NewWithConfig creates a new Env with shell and vars configuration
-func NewWithConfig(command string, shell string, vars map[string]string) (*Env, error) {
+// NewWithConfig creates a new Env with name, shell and vars configuration
+func NewWithConfig(name string, command string, shell string, vars map[string]string) (*Env, error) {
 	t, err := template.New("command").Funcs(TemplateFuncs()).Parse(command)
 	if err != nil {
 		return nil, fmt.Errorf("invalid template: %w", err)
@@ -99,6 +99,7 @@ func NewWithConfig(command string, shell string, vars map[string]string) (*Env, 
 		shell = getDefaultShell()
 	}
 	return &Env{
+		name:            name,
 		commandTemplate: t,
 		shell:           shell,
 		vars:            vars,

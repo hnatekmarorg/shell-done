@@ -10,7 +10,27 @@
 
 > Execute first, panic later... Strong protection against shell shock.
 
-**shell-done** is an MCP server for sandboxed command execution. Define environments in JSON, then execute commands safely across local, Docker, SSH, and cloud setups.
+**shell-done** is an MCP server that executes commands with configurable environment contexts. Define environments in JSON, then run commands locally, in Docker, over SSH, or in any setup you configure.
+
+---
+
+## ⚠️ Security Notice
+
+**This tool executes arbitrary commands. Security is your responsibility.**
+
+| What shell-done DOES | What shell-done DOES NOT DO |
+|---------------------|---------------------------|
+| Execute commands with environment variables | Provide sandboxing or isolation |
+| Support Go templates for command construction | Validate or sanitize input |
+| Configure different execution contexts (local, Docker, SSH) | Limit resource usage (CPU, memory, time) |
+| Base64 encoding helper for shell safety | Prevent malicious commands |
+
+**Before using with AI-generated commands:**
+
+1. Review the environment's `command_template`
+2. Ensure it includes security hardening (read-only fs, dropped capabilities, etc.)
+3. Test with `shell-done render` first
+4. Understand the attack surface of your configuration
 
 ---
 
@@ -19,7 +39,8 @@
 - [Quick Start](#quick-start)
 - [CLI Commands](#cli-commands)
 - [Environment Configuration](#environment-configuration)
-- [Security](#security)
+- [Security Patterns](#security-patterns)
+- [Sample Environments](#sample-environments)
 - [Troubleshooting](#troubleshooting)
 
 ---
@@ -64,9 +85,9 @@ Add to your AI tool's MCP config. For example, for Claude Desktop:
 
 ## CLI Commands
 
-### `render` - Preview Commands
+### `render` - Preview Command Expansion
 
-Test how a command will execute:
+Test how a command will be constructed before execution:
 
 ```bash
 shell-done render <env_file> <env_name> <command> [--var KEY=VALUE] [--json]
@@ -75,7 +96,8 @@ shell-done render <env_file> <env_name> <command> [--var KEY=VALUE] [--json]
 **Example:**
 
 ```bash
-shell-done render sampleEnvs/command_template.json docker-dev "npm test"
+shell-done render my-envs.json docker-dev "npm test"
+shell-done render my-envs.json docker-dev "npm test" --var NODE_ENV=test --json
 ```
 
 ### `run` - Start MCP Server
@@ -84,44 +106,117 @@ shell-done render sampleEnvs/command_template.json docker-dev "npm test"
 shell-done run <env_file>
 ```
 
-Environment files define execution contexts:
+---
+
+## Environment Configuration
+
+Environment files are JSON with named configurations:
 
 ```json
 {
-  "docker-dev": {
+  "environment-name": {
     "shell": "bash",
-    "vars": { "NODE_ENV": "development" },
-    "description": "Docker development",
-    "command_template": "docker run --rm -v $(pwd):/app alpine:latest sh -c '{{.Command}}'"
+    "vars": { "KEY": "value" },
+    "description": "What this environment does",
+    "command_template": "How to execute the command"
   }
 }
 ```
 
-### Template Syntax
+### Fields
 
-| Template | Description |
+| Field | Required | Description |
+|-------|----------|-------------|
+| `shell` | No | Shell to use (default: `bash`) |
+| `vars` | No | Environment variables passed to the command |
+| `description` | No | Human-readable description |
+| `command_template` | **Yes** | Go template for command construction |
+
+### Template Variables
+
+| Variable | Description |
 |----------|-------------|
-| `{{.Command}}` | Command to execute |
-| `{{.Vars.KEY}}` | Environment variable |
-| `{{.Command \| base64}}` | Base64-encode for security |
+| `{{.Command}}` | The command to execute |
+| `{{.Vars.KEY}}` | Environment variable value |
+| `{{.Command \| base64}}` | Base64-encoded command (for safe shell inclusion) |
 
 ---
 
-## Security
+## Security Patterns
 
-shell-done uses **base64 encoding** to prevent command injection:
+### Pattern 1: Base64 Encoding (Prevents Shell Injection)
 
 ```json
-"command_template": "echo {{.Command | base64}} | base64 -d | bash"
+{
+  "safe-shell": {
+    "shell": "sh",
+    "command_template": "echo '{{.Command | base64}}' | base64 -d | sh"
+  }
+}
 ```
 
-**Benefits:**
+**What it does**: Prevents quote-breaking and shell metacharacter injection.
 
-- Eliminates shell injection
-- No escaping complexity
-- Works with any command
+**What it doesn't do**: Prevent the command itself from being malicious.
 
-> **Tip:** Always test with `render` first.
+### Pattern 2: Docker Isolation (Runtime Sandboxing)
+
+```json
+{
+  "docker-isolated": {
+    "shell": "sh",
+    "command_template": "docker run --rm --read-only --tmpfs /tmp --cap-drop=ALL -v $(pwd):/app:ro -w /app alpine:latest sh -c 'echo \"{{.Command | base64}}\" | base64 -d | sh'"
+  }
+}
+```
+
+**Hardening flags used**:
+
+| Flag | Purpose |
+|------|---------|
+| `--read-only` | Filesystem is read-only |
+| `--tmpfs /tmp` | Writable directory for temp files |
+| `--cap-drop=ALL` | No Linux capabilities |
+| `:ro` volume | Read-only volume mount |
+
+### Pattern 3: Trusted Environment (No Additional Hardening)
+
+```json
+{
+  "local": {
+    "shell": "bash",
+    "command_template": "{{.Command}}"
+  }
+}
+```
+
+**Use case**: Your own commands, no AI input.
+
+**Warning**: Direct shell execution. Only use with trusted input.
+
+---
+
+## Sample Environments
+
+See [sampleEnvs/command_template.json](sampleEnvs/command_template.json) for ready-to-use configurations:
+
+| Environment | Security Level | Use Case |
+|-------------|----------------|----------|
+| `local` | ⚠️ Untrusted-unsafe | Your own commands, no isolation |
+| `docker-dev` | 🔒 Docker isolated | Development with writable workspace |
+| `docker-test` | 🔒 Docker isolated | Testing with Node.js preinstalled |
+| `docker-secure` | 🛡️ Hardened | Untrusted commands (read-only, no caps) |
+
+---
+
+## Threat Model Guide
+
+| Your Setup | Recommended Pattern |
+|------------|-------------------|
+| AI generates all commands | Docker hardened + base64 |
+| AI generates commands, you review | Docker isolated + base64 |
+| You type commands, no AI | Local or Docker dev |
+| Production automation | Docker hardened + audit logging |
 
 ---
 
@@ -132,17 +227,8 @@ shell-done uses **base64 encoding** to prevent command injection:
 | `shell-done: command not found` | `export PATH=$PATH:$(go env GOPATH)/bin` |
 | Command fails on Windows | Use WSL or configure for PowerShell |
 | MCP not connecting | Verify absolute path, restart AI tool |
-
----
-
-## Sample Environments
-
-See [sampleEnvs/command_template.json](sampleEnvs/command_template.json) for:
-
-- `local` - Local shell
-- `docker-dev` - Docker development
-- `docker-test` - Docker test
-- `docker-gpu` - Docker with GPU
+| Permission denied in Docker | Add `--tmpfs /tmp` or use writable volume |
+| Command hangs | Add timeout to your Docker command |
 
 ---
 

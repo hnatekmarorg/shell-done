@@ -9,7 +9,7 @@ import (
 
 // TestSuccessfulCommandExecution tests that a valid command executes successfully
 func TestSuccessfulCommandExecution(t *testing.T) {
-	e, err := NewWithConfig("echo hello", "bash", nil)
+	e, err := NewWithConfig("test-env", "echo hello", "bash", nil)
 	if err != nil {
 		t.Fatalf("Expected no error creating env, got: %v", err)
 	}
@@ -24,7 +24,7 @@ func TestSuccessfulCommandExecution(t *testing.T) {
 
 // TestDryRunModeBehavior tests that dry-run mode doesn't execute commands
 func TestDryRunModeBehavior(t *testing.T) {
-	e, err := NewWithConfig("echo hello", "bash", nil)
+	e, err := NewWithConfig("test-env", "echo hello", "bash", nil)
 	if err != nil {
 		t.Fatalf("Expected no error creating env, got: %v", err)
 	}
@@ -54,11 +54,11 @@ func TestShellSpecificationHandling(t *testing.T) {
 	}
 
 	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			e, err := NewWithConfig(tt.command, tt.shell, nil)
-			if err != nil {
-				t.Fatalf("Expected no error creating env, got: %v", err)
-			}
+			t.Run(tt.name, func(t *testing.T) {
+				e, err := NewWithConfig("test-env", tt.command, tt.shell, nil)
+				if err != nil {
+					t.Fatalf("Expected no error creating env, got: %v", err)
+				}
 			result, err := e.Run(tt.command, false)
 			if err != nil {
 				t.Fatalf("Expected no error, got: %v", err)
@@ -73,7 +73,7 @@ func TestShellSpecificationHandling(t *testing.T) {
 // TestEnvironmentVariableInjection tests that env vars are set correctly
 func TestEnvironmentVariableInjection(t *testing.T) {
 	vars := map[string]string{"TEST_VAR": "test_value"}
-	e, err := NewWithConfig("echo $TEST_VAR", "bash", vars)
+	e, err := NewWithConfig("test-env", "echo $TEST_VAR", "bash", vars)
 	if err != nil {
 		t.Fatalf("Expected no error creating env, got: %v", err)
 	}
@@ -88,7 +88,7 @@ func TestEnvironmentVariableInjection(t *testing.T) {
 
 // TestErrorHandlingForInvalidCommands tests error handling
 func TestErrorHandlingForInvalidCommands(t *testing.T) {
-	e, err := NewWithConfig("nonexistent_command_xyz", "bash", nil)
+	e, err := NewWithConfig("test-env", "nonexistent_command_xyz", "bash", nil)
 	if err != nil {
 		t.Fatalf("Expected no error creating env, got: %v", err)
 	}
@@ -189,7 +189,7 @@ func TestDefaultPathHandling(t *testing.T) {
 // TestDryRunWithTemplateExpansion tests dry-run with template commands
 func TestDryRunWithTemplateExpansion(t *testing.T) {
 	// Template expansion is now functional
-	e, err := NewWithConfig("echo {{.Command}}", "bash", nil)
+	e, err := NewWithConfig("test-env", "echo {{.Command}}", "bash", nil)
 	if err != nil {
 		t.Fatalf("Expected no error creating env, got: %v", err)
 	}
@@ -205,7 +205,7 @@ func TestDryRunWithTemplateExpansion(t *testing.T) {
 // TestTemplateExpansion tests that templates are properly expanded
 func TestTemplateExpansion(t *testing.T) {
 	vars := map[string]string{"NAME": "world"}
-	e, err := NewWithConfig("echo Hello {{.Vars.NAME}}", "bash", vars)
+	e, err := NewWithConfig("test-env", "echo Hello {{.Vars.NAME}}", "bash", vars)
 	if err != nil {
 		t.Fatalf("Expected no error creating env, got: %v", err)
 	}
@@ -221,11 +221,10 @@ func TestTemplateExpansion(t *testing.T) {
 // TestInfoMethod tests the Info() method for logging
 func TestInfoMethod(t *testing.T) {
 	vars := map[string]string{"KEY": "value"}
-	e, err := NewWithConfig("echo test", "bash", vars)
+	e, err := NewWithConfig("test-env", "echo test", "bash", vars)
 	if err != nil {
 		t.Fatalf("Expected no error creating env, got: %v", err)
 	}
-	e.description = "Test description"
 
 	info := e.Info()
 
@@ -282,16 +281,14 @@ func TestTemplateFuncs(t *testing.T) {
 
 // TestEnvironmentStore tests the EnvironmentStore
 func TestEnvironmentStore(t *testing.T) {
-	e1, err := NewWithConfig("echo one", "bash", nil)
+	e1, err := NewWithConfig("env1", "echo one", "bash", nil)
 	if err != nil {
 		t.Fatalf("Expected no error creating env, got: %v", err)
 	}
-	e1.name = "env1"
-	e2, err := NewWithConfig("echo two", "bash", nil)
+	e2, err := NewWithConfig("env2", "echo two", "bash", nil)
 	if err != nil {
 		t.Fatalf("Expected no error creating env, got: %v", err)
 	}
-	e2.name = "env2"
 
 	store := NewEnvironmentStore([]*Env{e1, e2})
 
