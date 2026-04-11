@@ -1,4 +1,8 @@
+<div align="center">
+
 ![shell-done](docs/logo.jpeg)
+
+</div>
 
 # shell-done
 
@@ -83,11 +87,13 @@ Configure shell-done as an MCP server in your AI tooling:
   "mcpServers": {
     "shell-done": {
       "command": "/path/to/shell-done",
-      "args": ["run"]
+      "args": ["run", "/path/to/envs.json"]
     }
   }
 }
 ```
+
+Replace `/path/to/envs.json` with the path to your environment configuration file.
 
 **Cursor** (`.cursor/mcp.json` in project root or global config):
 
@@ -96,12 +102,14 @@ Configure shell-done as an MCP server in your AI tooling:
   "mcpServers": {
     "shell-done": {
       "command": "shell-done",
-      "args": ["run"],
+      "args": ["run", "/absolute/path/to/envs.json"],
       "env": {}
     }
   }
 }
 ```
+
+Replace `/absolute/path/to/envs.json` with the absolute path to your environment configuration file.
 
 **Windsurf** (`~/.codeium/windsurf/mcp_config.json`):
 
@@ -110,11 +118,13 @@ Configure shell-done as an MCP server in your AI tooling:
   "mcpServers": {
     "shell-done": {
       "command": "/usr/local/bin/shell-done",
-      "args": ["run"]
+      "args": ["run", "/path/to/envs.json"]
     }
   }
 }
 ```
+
+Replace `/path/to/envs.json` with the path to your environment configuration file.
 
 **Zed** (`.zed/settings.json`):
 
@@ -123,11 +133,13 @@ Configure shell-done as an MCP server in your AI tooling:
   "mcp_servers": {
     "shell-done": {
       "command": "shell-done",
-      "args": ["run"]
+      "args": ["run", "/absolute/path/to/envs.json"]
     }
   }
 }
 ```
+
+Replace `/absolute/path/to/envs.json` with the absolute path to your environment configuration file.
 
 After configuration, restart your AI tool. The shell-done MCP server will provide tools for executing commands in defined environments.
 
