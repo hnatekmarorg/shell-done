@@ -6,7 +6,7 @@
 
 # shell-done
 
-[![Go](https://img.shields.io/badge/Go-1.21+-00ADD8?logo=go)](https://go.dev)
+[![Go](https://img.shields.io/badge/Go-1.26.1+-00ADD8?logo=go)](https://go.dev)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 
 > Execute first, panic later... Strong protection against shell shock.
@@ -14,6 +14,7 @@
 An MCP server for sandbox command execution. Define environments in JSON, then execute commands safely across local, Docker, and cloud setups through any MCP-enabled AI tool.
 
 **Examples:**
+
 - Run `npm test` in Docker without remembering the `docker run` flags
 - Execute sandboxed commands on Windows or macOS via SSH
 - Run `kubectl exec` in a Kubernetes pod without context switching
@@ -154,6 +155,7 @@ See [sampleEnvs/command_template.json](sampleEnvs/command_template.json) for ful
 **`shell-done: command not found`**
 
 Add Go bin to your PATH:
+
 ```bash
 export PATH=$PATH:$(go env GOPATH)/bin
 ```
