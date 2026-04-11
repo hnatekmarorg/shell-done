@@ -24,6 +24,8 @@ func Run(args []string) {
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "Warning: failed to load environments: %v\n", err)
 		store = env.NewEnvironmentStore(make([]*env.Env, 0))
+	} else if store == nil {
+		store = env.NewEnvironmentStore(make([]*env.Env, 0))
 	}
 
 	s := server.NewMCPServer(store.GetAll())

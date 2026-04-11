@@ -2,6 +2,7 @@ package env
 
 import (
 	"bytes"
+	"encoding/base64"
 	"encoding/json"
 	"fmt"
 	"os"
@@ -27,10 +28,10 @@ type Env struct {
 }
 
 // newFromConfig creates a new Env from EnvironmentConfig struct
-func newFromConfig(name string, config EnvironmentConfig) *Env {
-	t, err := template.New("command").Parse(config.CommandTemplate)
+func newFromConfig(name string, config EnvironmentConfig) (*Env, error) {
+	t, err := template.New("command").Funcs(TemplateFuncs()).Parse(config.CommandTemplate)
 	if err != nil {
-		panic(err)
+		return nil, fmt.Errorf("invalid template for %s: %w", name, err)
 	}
 	shell := config.Shell
 	if shell == "" {
@@ -42,7 +43,7 @@ func newFromConfig(name string, config EnvironmentConfig) *Env {
 		shell:           shell,
 		vars:            config.Vars,
 		description:     config.Description,
-	}
+	}, nil
 }
 
 // LoadFromFile loads environment configurations from a JSON file
@@ -59,7 +60,11 @@ func LoadFromFile(path string) ([]*Env, error) {
 
 	var envs []*Env
 	for name, config := range envConfigs {
-		envs = append(envs, newFromConfig(name, config))
+		env, err := newFromConfig(name, config)
+		if err != nil {
+			return nil, fmt.Errorf("failed to load environment %s: %w", name, err)
+		}
+		envs = append(envs, env)
 	}
 
 	return envs, nil
@@ -85,10 +90,10 @@ func (e *Env) Info() string {
 }
 
 // NewWithConfig creates a new Env with shell and vars configuration
-func NewWithConfig(command string, shell string, vars map[string]string) *Env {
-	t, err := template.New("command").Parse(command)
+func NewWithConfig(command string, shell string, vars map[string]string) (*Env, error) {
+	t, err := template.New("command").Funcs(TemplateFuncs()).Parse(command)
 	if err != nil {
-		panic(err)
+		return nil, fmt.Errorf("invalid template: %w", err)
 	}
 	if shell == "" {
 		shell = getDefaultShell()
@@ -97,6 +102,18 @@ func NewWithConfig(command string, shell string, vars map[string]string) *Env {
 		commandTemplate: t,
 		shell:           shell,
 		vars:            vars,
+	}, nil
+}
+
+// Base64Encode encodes a string to base64 for secure template inclusion
+func Base64Encode(s string) string {
+	return base64.StdEncoding.EncodeToString([]byte(s))
+}
+
+// TemplateFuncs returns the FuncMap for command templates
+func TemplateFuncs() template.FuncMap {
+	return template.FuncMap{
+		"base64": Base64Encode,
 	}
 }
 

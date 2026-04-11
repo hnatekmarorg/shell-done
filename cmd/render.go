@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"text/template"
 
+	"github.com/hnatekmarorg/shell-done/env"
 	"github.com/hnatekmarorg/shell-done/server"
 )
 
@@ -30,7 +31,7 @@ func Render(opts RenderOptions) error {
 		return fmt.Errorf("environment %q not found", opts.EnvName)
 	}
 
-	tmpl, err := template.New("command").Parse(envConfig.CommandTemplate)
+	tmpl, err := template.New("command").Funcs(env.TemplateFuncs()).Parse(envConfig.CommandTemplate)
 	if err != nil {
 		return fmt.Errorf("invalid template: %w", err)
 	}
