@@ -18,12 +18,17 @@
 
 **This tool executes arbitrary commands. Security is your responsibility.**
 
-| What shell-done DOES | What shell-done DOES NOT DO |
-|---------------------|---------------------------|
-| Execute commands with environment variables | Provide sandboxing or isolation |
-| Support Go templates for command construction | Validate or sanitize input |
-| Configure different execution contexts (local, Docker, SSH) | Limit resource usage (CPU, memory, time) |
-| Base64 encoding helper for shell safety | Prevent malicious commands |
+shell-done does a few things:
+- Executes commands with environment variables
+- Supports Go templates for command construction
+- Configures different execution contexts (local, Docker, SSH)
+- Provides a base64 encoding helper for shell safety
+
+What it doesn't do:
+- Provide sandboxing or isolation
+- Validate or sanitize input
+- Limit resource usage (CPU, memory, time)
+- Prevent malicious commands
 
 **Before using with AI-generated commands:**
 
@@ -31,16 +36,6 @@
 2. Ensure it includes security hardening (read-only fs, dropped capabilities, etc.)
 3. Test with `shell-done render` first
 4. Understand the attack surface of your configuration
-
----
-
-## Table of Contents
-
-- [Quick Start](#quick-start)
-- [CLI Commands](#cli-commands)
-- [Environment Configuration](#environment-configuration)
-- [Security](#security)
-- [Troubleshooting](#troubleshooting)
 
 ---
 
@@ -55,7 +50,7 @@ export PATH=$PATH:$(go env GOPATH)/bin
 
 **2. Create Environment File:**
 
-Copy the secure configuration from the [Security](#security) section above into a file like `my-envs.json`.
+Copy the secure configuration from the [Security](#security) section below into a file like `my-envs.json`.
 
 **3. Configure MCP:**
 
@@ -120,22 +115,18 @@ Environment files are JSON with named configurations:
 }
 ```
 
-### Fields
+**Fields:**
 
-| Field | Required | Description |
-|-------|----------|-------------|
-| `shell` | No | Shell to use (default: `bash`) |
-| `vars` | No | Environment variables passed to the command |
-| `description` | No | Human-readable description |
-| `command_template` | **Yes** | Go template for command construction |
+- `shell` (optional): Shell to use, defaults to `bash`
+- `vars` (optional): Environment variables passed to the command
+- `description` (optional): Human-readable description
+- `command_template` (required): Go template for command construction
 
-### Template Variables
+**Template Variables:**
 
-| Variable | Description |
-|----------|-------------|
-| `{{.Command}}` | The command to execute |
-| `{{.Vars.KEY}}` | Environment variable value |
-| `{{.Command \| base64}}` | Base64-encoded command (for safe shell inclusion) |
+- `{{.Command}}` - The command to execute
+- `{{.Vars.KEY}}` - Environment variable value
+- `{{.Command | base64}}` - Base64-encoded command (for safe shell inclusion)
 
 ---
 
@@ -160,10 +151,8 @@ Create your environment file with this configuration:
 
 ### What This Protects Against
 
-| Protection | Prevents |
-|------------|----------|
-| `base64` encoding | Shell metacharacter injection (quotes, pipes, `&&`) |
-| `--cap-drop=ALL` | Privilege escalation attacks |
+- `base64` encoding prevents shell metacharacter injection (quotes, pipes, `&&`)
+- `--cap-drop=ALL` prevents privilege escalation attacks
 
 ### What It Doesn't Prevent
 
@@ -186,13 +175,11 @@ shell-done render ./my-envs.json secure "echo hello"
 
 ## Troubleshooting
 
-| Issue | Solution |
-|-------|----------|
-| `shell-done: command not found` | `export PATH=$PATH:$(go env GOPATH)/bin` |
-| Command fails on Windows | Use WSL or configure for PowerShell |
-| MCP not connecting | Verify absolute path, restart AI tool |
-| Permission denied in Docker | Add `--tmpfs /tmp` or use writable volume |
-| Command hangs | Add timeout to your Docker command |
+- **`shell-done: command not found`** → `export PATH=$PATH:$(go env GOPATH)/bin`
+- **Command fails on Windows** → Use WSL or configure for PowerShell
+- **MCP not connecting** → Verify absolute path, restart AI tool
+- **Permission denied in Docker** → Add `--tmpfs /tmp` or use writable volume
+- **Command hangs** → Add timeout to your Docker command
 
 ---
 
