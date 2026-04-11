@@ -147,11 +147,11 @@ Environment files define execution contexts with variables and command templates
 shell-done uses **base64 encoding** to prevent command injection attacks:
 
 ```json
-// ✅ Secure - base64 encoding (simplified)
 "command_template": "echo {{.Command | base64}} | base64 -d | bash"
 ```
 
 **Why base64?**
+
 - Eliminates shell injection completely
 - Preserves all characters (quotes, pipes, semicolons, etc.)
 - No escaping complexity
@@ -159,6 +159,7 @@ shell-done uses **base64 encoding** to prevent command injection attacks:
 - No temp files needed
 
 **How it works:**
+
 1. Command is base64-encoded in the template
 2. Decoded via `base64 -d`
 3. Piped directly to `bash`
@@ -209,6 +210,7 @@ See [sampleEnvs/command_template.json](sampleEnvs/command_template.json) for ful
 ### Security Model
 
 shell-done uses base64 encoding to eliminate shell injection:
+
 - Commands are encoded before template expansion
 - Decoded to temporary script files
 - Executed with automatic cleanup
