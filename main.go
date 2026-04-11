@@ -6,8 +6,6 @@ import (
 	"strings"
 
 	"github.com/hnatekmarorg/shell-done/cmd"
-	"github.com/hnatekmarorg/shell-done/env"
-	"github.com/hnatekmarorg/shell-done/server"
 )
 
 func main() {
@@ -22,7 +20,7 @@ func main() {
 	case "render":
 		handleRender(os.Args[2:])
 	case "run":
-		handleRun(os.Args[2:])
+		cmd.Run()
 	case "help", "--help", "-h":
 		printUsage()
 	default:
@@ -97,17 +95,4 @@ func handleRender(args []string) {
 		fmt.Fprintf(os.Stderr, "Error: %v\n", err)
 		os.Exit(1)
 	}
-}
-
-func handleRun(args []string) {
-	// Load environments from JSON configuration into a store
-	store, err := server.LoadEnvironmentsAsStore("")
-	if err != nil {
-		fmt.Fprintf(os.Stderr, "Warning: failed to load environments: %v\n", err)
-		store = env.NewEnvironmentStore(make([]*env.Env, 0))
-	}
-
-	// Create and run the server
-	s := server.NewMCPServer(store.GetAll())
-	_ = s // Server will handle its own lifecycle
 }
