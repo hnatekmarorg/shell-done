@@ -1,0 +1,32 @@
+{
+  "local": {
+    "shell": "bash",
+    "vars": {},
+    "description": "Local execution",
+    "command_template": "bash -c '{{.Command}}'"
+  },
+  "docker-dev": {
+    "shell": "bash",
+    "vars": {
+      "NODE_ENV": "development"
+    },
+    "description": "Docker development environment",
+    "command_template": "docker run --rm -v $(pwd):/app -w /app -e NODE_ENV={{.Vars.NODE_ENV}} alpine:latest sh -c '{{.Command}}'"
+  },
+  "docker-test": {
+    "shell": "bash",
+    "vars": {
+      "CI": "false"
+    },
+    "description": "Docker test environment",
+    "command_template": "docker run --rm -v $(pwd):/app -w /app -e CI={{.Vars.CI}} node:18 sh -c '{{.Command}}'"
+  },
+  "docker-gpu": {
+    "shell": "bash",
+    "vars": {
+      "GPU": "false"
+    },
+    "description": "Docker with optional GPU support",
+    "command_template": "docker run --rm {{if eq .Vars.GPU \"true\"}}--gpus all{{end}} -v $(pwd):/app -w /app alpine sh -c '{{.Command}}'"
+  }
+}

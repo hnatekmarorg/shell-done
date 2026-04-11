@@ -1,4 +1,4 @@
-module shell-done
+module github.com/hnatekmarorg/shell-done
 
 go 1.26.1
 
