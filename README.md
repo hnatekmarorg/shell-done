@@ -6,7 +6,24 @@
 
 # shell-done
 
-Environment-based command execution tool. Define execution environments in JSON templates and run commands consistently across local, Docker, and other environments.
+[![Go](https://img.shields.io/badge/Go-1.21+-00ADD8?logo=go)](https://go.dev)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
+
+> Execute first, panic later... Strong protection against shell shock.
+
+An MCP server for sandbox command execution. Define environments in JSON, then execute commands safely across local, Docker, and cloud setups through any MCP-enabled AI tool.
+
+**Examples:**
+- Run `npm test` in Docker without remembering the `docker run` flags
+- Execute sandboxed commands on Windows or macOS via SSH
+- Run `kubectl exec` in a Kubernetes pod without context switching
+
+## Quick Start
+
+1. **Install:** `go install github.com/hnatekmarorg/shell-done@latest`
+2. **Create env file:** Copy [sampleEnvs/command_template.json](sampleEnvs/command_template.json)
+3. **Connect to MCP:** Add shell-done to your AI tool's MCP config (see below)
+4. **Run commands:** Ask your AI assistant to execute commands in your defined environments
 
 ## Installation
 
@@ -20,7 +37,7 @@ Or download the binary from releases.
 
 ### Render a Command Template
 
-Preview how a command will be executed in a specific environment:
+Preview how a command executes in a specific environment:
 
 ```bash
 shell-done render <env_file> <env_name> <command>
@@ -58,7 +75,7 @@ docker run --rm --gpus all -v $(pwd):/app -w /app alpine sh -c 'python train.py'
 
 ### Run Commands via MCP Server
 
-Start the MCP server for integrated command execution:
+Start the MCP server for AI-integrated command execution:
 
 ```bash
 shell-done run <env_file>
@@ -78,59 +95,13 @@ The server loads environment configurations from the specified JSON file and lis
 
 ### MCP Server Integration
 
-Configure shell-done as an MCP server in your AI tooling:
+Add shell-done to your AI tool's MCP configuration:
 
-**Claude Desktop** (`~/Library/Application Support/Claude/claude_desktop_config.json` on macOS):
-
-```json
-{
-  "mcpServers": {
-    "shell-done": {
-      "command": "/path/to/shell-done",
-      "args": ["run", "/path/to/envs.json"]
-    }
-  }
-}
-```
-
-Replace `/path/to/envs.json` with the path to your environment configuration file.
-
-**Cursor** (`.cursor/mcp.json` in project root or global config):
+**Claude Desktop** (`~/Library/Application Support/Claude/claude_desktop_config.json`):
 
 ```json
 {
   "mcpServers": {
-    "shell-done": {
-      "command": "shell-done",
-      "args": ["run", "/absolute/path/to/envs.json"],
-      "env": {}
-    }
-  }
-}
-```
-
-Replace `/absolute/path/to/envs.json` with the absolute path to your environment configuration file.
-
-**Windsurf** (`~/.codeium/windsurf/mcp_config.json`):
-
-```json
-{
-  "mcpServers": {
-    "shell-done": {
-      "command": "/usr/local/bin/shell-done",
-      "args": ["run", "/path/to/envs.json"]
-    }
-  }
-}
-```
-
-Replace `/path/to/envs.json` with the path to your environment configuration file.
-
-**Zed** (`.zed/settings.json`):
-
-```json
-{
-  "mcp_servers": {
     "shell-done": {
       "command": "shell-done",
       "args": ["run", "/absolute/path/to/envs.json"]
@@ -139,9 +110,9 @@ Replace `/path/to/envs.json` with the path to your environment configuration fil
 }
 ```
 
-Replace `/absolute/path/to/envs.json` with the absolute path to your environment configuration file.
+**Cursor**, **Windsurf**, **Zed**: Same config structure, use absolute path.
 
-After configuration, restart your AI tool. The shell-done MCP server will provide tools for executing commands in defined environments.
+**Note:** Replace `/absolute/path/to/envs.json` with your environment file path. Restart your AI tool after configuration.
 
 ## Environment Configuration
 
@@ -169,14 +140,29 @@ Environment files define execution contexts with variables and command templates
 
 ## Available Sample Environments
 
-| Environment | Description |
-|-------------|-------------|
-| `local` | Local shell execution |
-| `docker-dev` | Docker development environment |
-| `docker-test` | Docker test environment |
-| `docker-gpu` | Docker with optional GPU support |
+| Environment   | Description                       |
+|---------------|-----------------------------------|
+| `local`       | Local shell execution             |
+| `docker-dev`  | Docker development environment    |
+| `docker-test` | Docker test environment           |
+| `docker-gpu`  | Docker with optional GPU support  |
 
-See [sampleEnvs/command_template.json](sampleEnvs/command_template.json) for complete configurations.
+See [sampleEnvs/command_template.json](sampleEnvs/command_template.json) for full configurations.
+
+## Troubleshooting
+
+**`shell-done: command not found`**
+
+Add Go bin to your PATH:
+```bash
+export PATH=$PATH:$(go env GOPATH)/bin
+```
+
+**Windows users:** Configure environments to use `powershell` or `cmd` instead of `bash`.
+
+## Contributing
+
+Contributions welcome! Open an issue or submit a PR.
 
 ## License
 
