@@ -68,7 +68,7 @@ With `shell-done`, you can easily run the same code across different runtime ver
 }
 ```
 
-The AI can now run `console.log('Hello')` in Node 25, or `print('Hi')` in Python 3.13 or 3.14 - all in isolated, ephemeral containers without any manual setup.
+The AI can now run n Python 3.13 or 3.14 - all in isolated, ephemeral containers without any manual setup. You can then ask ai for questions such as "Could you write simple factorial function in python and benchmark it between 3.13 and 3.14. Write code directly since sandboxes execute python directly (no shell)"
 
 ### The Bottom Line
 
