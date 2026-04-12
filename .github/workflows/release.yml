@@ -69,15 +69,6 @@ jobs:
         with:
           go-version: "1.26.1"
 
-      - name: Generate Changelog with git-cliff
-        uses: orhun/git-cliff-action@v4
-        with:
-          config: cliff.toml
-          args: --latest --strip header
-        id: cliff
-        env:
-          OUTPUT: CHANGELOG.md
-
       - name: Install GoReleaser
         run: go install github.com/goreleaser/goreleaser/v2@latest
 
@@ -89,4 +80,3 @@ jobs:
           args: release --clean --skip=validate
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          GIT_CLIFF_PROLOG: ${{ steps.cliff.outputs.changelog }}
