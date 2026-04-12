@@ -242,19 +242,6 @@ The AI can now benchmark code across Python versions—no manual setup required.
 
 ---
 
-### CLI Reference
-
-```bash
-# Validate configuration
-shell-done validate ./envs.json
-
-# Preview template expansion
-shell-done render ./envs.json secure-docker "npm test"
-
-# Start MCP server
-shell-done run ./envs.json
-```
-
 ## Contributing
 
 1. Fork the repository
