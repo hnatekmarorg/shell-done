@@ -4,6 +4,7 @@ import (
 	"encoding/base64"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 )
 
@@ -230,6 +231,10 @@ func TestInfoMethod(t *testing.T) {
 
 	if info == "" {
 		t.Error("Expected non-empty Info output")
+	}
+	// Verify shell is not exposed to agent via Info()
+	if strings.Contains(info, "Shell:") {
+		t.Error("Info should not expose shell information to agent")
 	}
 }
 

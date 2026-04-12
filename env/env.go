@@ -76,16 +76,6 @@ func (e *Env) Info() string {
 	if e.description != "" {
 		info += fmt.Sprintf("Description: %s\n", e.description)
 	}
-	if e.shell != "" {
-		info += fmt.Sprintf("Shell: %s\n", e.shell)
-	}
-
-	if len(e.vars) > 0 {
-		info += "Variables:\n"
-		for varName, varValue := range e.vars {
-			info += fmt.Sprintf("  %s=%s\n", varName, varValue)
-		}
-	}
 	return info
 }
 

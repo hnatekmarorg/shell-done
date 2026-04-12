@@ -33,6 +33,54 @@ Instead of building custom MCP servers for every platform, you define execution 
 
 ---
 
+## More Than Security: Convenient Sandboxed Runtimes
+
+While `shell-done` provides a routing layer with injection protection, its primary value is **making sandboxed environments convenient to use**.
+
+### Why Use Sandboxed Runtimes?
+
+Running AI-generated commands in isolated environments protects your host system and provides consistent, reproducible execution contexts:
+
+- **Ephemeral execution** - Each command runs in a fresh container/VM with no persistent state
+- **Version flexibility** - Test code across different runtime versions (Node 25, Python 3.13, 3.14, etc.)
+- **Clean environments** - No dependency conflicts or "works on my machine" issues
+- **Safe experimentation** - AI can try risky commands without affecting your system
+- **Consistent tooling** - Same base images across your team
+
+### Example: Multi-Version Runtime Testing
+
+With `shell-done`, you can easily run the same code across different runtime versions:
+
+```json
+{
+  "python (3.14)": {
+    "shell": "bash",
+    "vars": { "PYTHON_VERSION": "3.14-trixie" },
+    "description": "Python 3.14 environment",
+    "command_template": "docker run --rm -i python:{{.Vars.PYTHON_VERSION}} sh -c 'echo \"{{.Command | base64}}\" | base64 -d | python -'"
+  },
+  "python (3.13)": {
+    "shell": "bash",
+    "vars": { "PYTHON_VERSION": "3.13-trixie" },
+    "description": "Python 3.13 environment",
+    "command_template": "docker run --rm -i python:{{.Vars.PYTHON_VERSION}} sh -c 'echo \"{{.Command | base64}}\" | base64 -d | python -'"
+  }
+}
+```
+
+The AI can now run `console.log('Hello')` in Node 25, or `print('Hi')` in Python 3.13 or 3.14 - all in isolated, ephemeral containers without any manual setup.
+
+### The Bottom Line
+
+`shell-done` is **both**:
+
+1. A **security router** that prevents shell injection attacks via base64 encoding
+2. A **convenience layer** that makes sandboxed runtimes trivial to use
+
+Your configuration determines which value you get. Use Docker/Kubernetes for isolation, SSH for remote execution, or local shells for trusted environments.
+
+---
+
 ## Why shell-done?
 
 - **Infrastructure Agnostic:** If you can trigger it via a CLI, `shell-done` can route AI commands to it.
