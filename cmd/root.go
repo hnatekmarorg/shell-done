@@ -7,13 +7,23 @@ import (
 	"github.com/spf13/cobra"
 )
 
+// Version information (set at build time via ldflags)
+// Build with: go build -ldflags "-X github.com/hnatekmarorg/shell-done/cmd.Version=v1.0.1 -X github.com/hnatekmarorg/shell-done/cmd.Commit=abc123" ./...
+var (
+	Version = "dev"
+	Commit  = "unknown"
+	Date    = "unknown"
+)
+
 var rootCmd = &cobra.Command{
 	Use:   "shell-done",
 	Short: "Environment-based command execution",
-	Long: `shell-done is a mcp server for executing sandboxed commands defined in json
-
-It allows you to define environment configurations in JSON files and
-execute commands with environment-specific variables and templates.`,
+	Long:  "shell-done is a mcp server for executing sandboxed commands defined in json\n\n" +
+		"It allows you to define environment configurations in JSON files and\n" +
+		"execute commands with environment-specific variables and templates.\n\n" +
+		"Version: " + Version + "\n" +
+		"Commit: " + Commit + "\n" +
+		"Built: " + Date,
 }
 
 var (

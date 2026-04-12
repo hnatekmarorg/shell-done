@@ -18,9 +18,9 @@ builds:
     binary: shell-done
     ldflags:
       - -s -w
-      - -X main.version={{.Version}}
-      - -X main.commit={{.ShortCommit}}
-      - -X main.date={{.CommitDate}}
+      - -X github.com/hnatekmarorg/shell-done/cmd.Version={{.Version}}
+      - -X github.com/hnatekmarorg/shell-done/cmd.Commit={{.ShortCommit}}
+      - -X github.com/hnatekmarorg/shell-done/cmd.Date={{.CommitDate}}
 
 archives:
   - formats: [tar.gz]

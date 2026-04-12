@@ -46,9 +46,23 @@ Instead of building custom MCP servers for every platform, you define execution 
 
 ### 1. Install
 
+Download the latest binary for your platform from the [GitHub Releases](https://github.com/hnatekmarorg/shell-done/releases) page and add it to your PATH.
+
+> **Note:** Binaries are platform-specific. Choose the appropriate release for your OS and architecture (e.g., `shell-done-linux-amd64`, `shell-done-darwin-arm64`, etc.).
+
 ```bash
-go install github.com/hnatekmarorg/shell-done@latest
-export PATH=$PATH:$(go env GOPATH)/bin
+# Example for Linux/amd64
+wget https://github.com/hnatekmarorg/shell-done/releases/latest/download/shell-done-linux-amd64.tar.gz
+tar -xzf shell-done-linux-amd64.tar.gz
+chmod +x shell-done
+mkdir -p ~/.local/bin
+mv shell-done ~/.local/bin/
+```
+
+Then add `~/.local/bin` to your PATH (add to your shell config if not already present):
+
+```bash
+export PATH=$HOME/.local/bin:$PATH
 ```
 
 ### 2. Create your Environment Config
