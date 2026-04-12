@@ -33,60 +33,20 @@ Instead of building custom MCP servers for every platform, you define execution 
 
 ---
 
-## More Than Security: Convenient Sandboxed Runtimes
-
-While `shell-done` provides a routing layer with injection protection, its primary value is **making sandboxed environments convenient to use**.
-
-### Why Use Sandboxed Runtimes?
-
-Running AI-generated commands in isolated environments protects your host system and provides consistent, reproducible execution contexts:
-
-- **Ephemeral execution** - Each command runs in a fresh container/VM with no persistent state
-- **Version flexibility** - Test code across different runtime versions (Node 25, Python 3.13, 3.14, etc.)
-- **Clean environments** - No dependency conflicts or "works on my machine" issues
-- **Safe experimentation** - AI can try risky commands without affecting your system
-- **Consistent tooling** - Same base images across your team
-
-### Example: Multi-Version Runtime Testing
-
-With `shell-done`, you can easily run the same code across different runtime versions:
-
-```json
-{
-  "python (3.14)": {
-    "shell": "bash",
-    "vars": { "PYTHON_VERSION": "3.14-trixie" },
-    "description": "Python 3.14 environment",
-    "command_template": "docker run --rm -i python:{{.Vars.PYTHON_VERSION}} sh -c 'echo \"{{.Command | base64}}\" | base64 -d | python -'"
-  },
-  "python (3.13)": {
-    "shell": "bash",
-    "vars": { "PYTHON_VERSION": "3.13-trixie" },
-    "description": "Python 3.13 environment",
-    "command_template": "docker run --rm -i python:{{.Vars.PYTHON_VERSION}} sh -c 'echo \"{{.Command | base64}}\" | base64 -d | python -'"
-  }
-}
-```
-
-The AI can now run n Python 3.13 or 3.14 - all in isolated, ephemeral containers without any manual setup. You can then ask ai for questions such as "Could you write simple factorial function in python and benchmark it between 3.13 and 3.14. Write code directly since sandboxes execute python directly (no shell)"
-
-### The Bottom Line
-
-`shell-done` is **both**:
-
-1. A **security router** that prevents shell injection attacks via base64 encoding
-2. A **convenience layer** that makes sandboxed runtimes trivial to use
-
-Your configuration determines which value you get. Use Docker/Kubernetes for isolation, SSH for remote execution, or local shells for trusted environments.
-
----
-
 ## Why shell-done?
 
-- **Infrastructure Agnostic:** If you can trigger it via a CLI, `shell-done` can route AI commands to it.
-- **Smart Anti-Injection:** Built-in `base64` template pipelines prevent the AI from accidentally (or maliciously) injecting host-level shell metacharacter attacks.
-- **Granular Contexts:** Define multiple environments (e.g., `local-sandbox`, `k8s-dev`, `prod-ssh`) and let the AI pick the right one.
-- **Dry-Run Rendering:** Test exactly how an AI's command will expand in your template before connecting it to an MCP client.
+**shell-done** is a universal MCP server that routes AI commands to any execution environment you configure.
+
+### Key Benefits
+
+- **Infrastructure Agnostic** - Routes to any CLI-based target (Docker, Kubernetes, SSH, VMs, etc.)
+- **Isolated Execution** - Fresh container/VM for each command, protecting your host system
+- **Version Flexibility** - Test across runtimes (Node 25, Python 3.13, 3.14, etc.)
+- **Injection Protection** - Base64 encoding prevents shell metacharacter attacks
+- **Granular Contexts** - Multiple environments for different use cases
+- **Clean Environments** - No dependency conflicts or "works on my machine" issues
+- **Dry-Run Rendering** - Preview template expansion before execution
+- **Safe Experimentation** - Risky commands won't affect your system
 
 ---
 
@@ -97,21 +57,6 @@ Your configuration determines which value you get. Use Docker/Kubernetes for iso
 Download the latest binary for your platform from the [GitHub Releases](https://github.com/hnatekmarorg/shell-done/releases) page and add it to your PATH.
 
 > **Note:** Binaries are platform-specific. Choose the appropriate release for your OS and architecture (e.g., `shell-done-linux-amd64`, `shell-done-darwin-arm64`, etc.).
-
-```bash
-# Example for Linux/amd64
-wget https://github.com/hnatekmarorg/shell-done/releases/latest/download/shell-done-linux-amd64.tar.gz
-tar -xzf shell-done-linux-amd64.tar.gz
-chmod +x shell-done
-mkdir -p ~/.local/bin
-mv shell-done ~/.local/bin/
-```
-
-Then add `~/.local/bin` to your PATH (add to your shell config if not already present):
-
-```bash
-export PATH=$HOME/.local/bin:$PATH
-```
 
 ### 2. Create your Environment Config
 
@@ -129,15 +74,9 @@ Create a `my-envs.json` file. This is where you define your execution routing.
 
 *(See the **Cookbook** below for Kubernetes, SSH, and more examples).*
 
-### 3. Connect to your AI Assistant
+### 3. Connect to Your AI Assistant
 
-Add the server to your AI tool's MCP configuration. For Claude Desktop:
-
-Add to your AI tool's MCP config. For example, for Claude Desktop:
-
-- **macOS**: `~/Library/Application Support/Claude/claude_desktop_config.json`
-- **Linux**: `~/.config/Claude/claude_desktop_config.json`
-- **Windows**: `%APPDATA%\Claude\claude_desktop_config.json`
+Add the server to your AI tool's MCP configuration:
 
 ```json
 {
@@ -246,6 +185,29 @@ Run commands in an isolated Docker container with project-specific environment v
 }
 ```
 
+### Example 5: Multi-Version Runtime Testing
+
+Run the same code across different runtime versions in isolated containers.
+
+```json
+{
+  "python-3.14": {
+    "shell": "bash",
+    "vars": { "PYTHON_VERSION": "3.14-trixie" },
+    "description": "Python 3.14 environment",
+    "command_template": "docker run --rm -i python:{{.Vars.PYTHON_VERSION}} sh -c 'echo \"{{.Command | base64}}\" | base64 -d | python -'"
+  },
+  "python-3.13": {
+    "shell": "bash",
+    "vars": { "PYTHON_VERSION": "3.13-trixie" },
+    "description": "Python 3.13 environment",
+    "command_template": "docker run --rm -i python:{{.Vars.PYTHON_VERSION}} sh -c 'echo \"{{.Command | base64}}\" | base64 -d | python -'"
+  }
+}
+```
+
+The AI can now benchmark code across Python versions—no manual setup required. Ask it: *"Write a factorial function and benchmark it between 3.13 and 3.14."*
+
 ---
 
 ## Environment Configuration Reference
@@ -280,24 +242,25 @@ Run commands in an isolated Docker container with project-specific environment v
 
 ---
 
-### Quick Examples
-
-**Validate your configuration:**
+### CLI Reference
 
 ```bash
+# Validate configuration
 shell-done validate ./envs.json
-```
 
-**Preview command expansion:**
-
-```bash
+# Preview template expansion
 shell-done render ./envs.json secure-docker "npm test"
+
+# Start MCP server
+shell-done run ./envs.json
 ```
 
-## Contributing & License
+## Contributing
 
 1. Fork the repository
 2. Create a feature branch
 3. Submit a pull request
 
-[MIT License](LICENSE).
+## License
+
+[MIT License](LICENSE)
