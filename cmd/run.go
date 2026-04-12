@@ -2,7 +2,8 @@ package cmd
 
 import (
 	"fmt"
-	"os"
+
+	"github.com/spf13/cobra"
 
 	mcpserver "github.com/mark3labs/mcp-go/server"
 
@@ -10,26 +11,37 @@ import (
 	"github.com/hnatekmarorg/shell-done/server"
 )
 
-// Run executes the command in the environment (MCP server)
-func Run(args []string) {
-	if len(args) < 1 {
-		fmt.Fprintln(os.Stderr, "Usage: shell-done run <env_file>")
-		fmt.Fprintln(os.Stderr, "  env_file: Path to JSON file containing environment configurations")
-		os.Exit(1)
-	}
+// runCmd represents the run command
+var runCmd = &cobra.Command{
+	Use:   "run <env_file>",
+	Short: "Start MCP server with environment config",
+	Long: `Start the MCP server with environment configuration.
 
-	envFile := args[0]
+The server loads environment configurations from the specified JSON file
+and makes them available through the MCP protocol.
 
-	store, err := server.LoadEnvironmentsAsStore(envFile)
-	if err != nil {
-		fmt.Fprintf(os.Stderr, "Warning: failed to load environments: %v\n", err)
-		store = env.NewEnvironmentStore(make([]*env.Env, 0))
-	}
+Examples:
+  shell-done run ./envs.json
+  shell-done run ./environments/dev.json`,
+	Args: cobra.ExactArgs(1),
+	RunE: func(cmd *cobra.Command, args []string) error {
+		envFile := args[0]
 
-	s := server.NewMCPServer(store.GetAll())
+		store, err := server.LoadEnvironmentsAsStore(envFile)
+		if err != nil {
+			fmt.Fprintf(cmd.ErrOrStderr(), "Warning: failed to load environments: %v\n", err)
+			store = env.NewEnvironmentStore(make([]*env.Env, 0))
+		}
 
-	if err := mcpserver.ServeStdio(s); err != nil {
-		fmt.Fprintf(os.Stderr, "Server error: %v\n", err)
-		os.Exit(1)
-	}
+		s := server.NewMCPServer(store.GetAll())
+
+		if err := mcpserver.ServeStdio(s); err != nil {
+			return fmt.Errorf("server error: %w", err)
+		}
+		return nil
+	},
+}
+
+func init() {
+	rootCmd.AddCommand(runCmd)
 }

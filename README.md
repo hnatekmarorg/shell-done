@@ -10,7 +10,7 @@
 
 > Execute first, panic later... Strong protection against shell shock.
 
-**shell-done** is a universal Model Context Protocol (MCP) server that acts as an agnostic routing layer between AI assistants and your infrastructure.
+**shell-done** is a universal MCP server that acts as an agnostic routing layer between AI assistants and your infrastructure.
 
 Instead of building custom MCP servers for every platform, you define execution environments using Go templates in a JSON file. The AI simply asks to run a command, and `shell-done` wraps it, encodes it, and routes it to **Docker, Kubernetes, remote SSH servers, local VMs, or anywhere else.**
 
