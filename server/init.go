@@ -22,14 +22,14 @@ func NewMCPServer(envs []*env.Env, dryRun bool) *server.MCPServer {
 
 // LoadEnvironments loads environment configurations from a JSON file.
 // If path is empty, it defaults to "environments.json" in the current directory.
-// Returns an empty map if the file doesn't exist (no error).
+// Returns an error if the file doesn't exist or cannot be read/parsed.
 func LoadEnvironments(path string) (map[string]env.EnvironmentConfig, error) {
 	if path == "" {
 		path = "environments.json"
 	}
 
 	if _, err := os.Stat(path); os.IsNotExist(err) {
-		return make(map[string]env.EnvironmentConfig), nil
+		return nil, fmt.Errorf("environments file not found: %s", path)
 	}
 
 	data, err := os.ReadFile(path)

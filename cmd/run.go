@@ -23,6 +23,10 @@ var runCmd = &cobra.Command{
 The server loads environment configurations from the specified JSON file
 and makes them available through the MCP protocol.
 
+The --dry-run flag enables server-wide dry-run mode: all sandbox tool
+calls will show what would be executed without actually running commands.
+This is useful for testing configurations safely.
+
 Examples:
   shell-done run ./envs.json
   shell-done run ./environments/dev.json
@@ -46,6 +50,6 @@ Examples:
 }
 
 func init() {
-	runCmd.Flags().BoolVar(&dryRun, "dry-run", false, "Print commands without executing them")
+	runCmd.Flags().BoolVar(&dryRun, "dry-run", false, "Enable server-wide dry-run mode: all sandbox tool calls preview commands without execution")
 	rootCmd.AddCommand(runCmd)
 }

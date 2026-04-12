@@ -13,6 +13,7 @@ import (
 const (
 	sandboxToolName = "sandbox"
 	sandboxDesc     = "Runs command in sandboxed environment"
+	sandboxDescDryRun = "[DRY RUN MODE] Commands will NOT be executed. This is a preview/simulation mode."
 	envArgName      = "environment"
 	envDesc         = "Name of the environment to run in (use list-environments tool to discover names)"
 	cmdArgName      = "command"
@@ -27,8 +28,15 @@ func initSandboxTool(s *server.MCPServer, store *env.EnvironmentStore, dryRun bo
 	commandArg := mcp.WithString(cmdArgName,
 		mcp.Required(),
 		mcp.Description(cmdDesc))
+	
+	// Dynamic description based on dry-run mode
+	desc := sandboxDesc
+	if dryRun {
+		desc = sandboxDescDryRun
+	}
+	
 	tool := mcp.NewTool(sandboxToolName,
-		mcp.WithDescription(sandboxDesc),
+		mcp.WithDescription(desc),
 		envArg,
 		commandArg,
 	)
@@ -51,6 +59,12 @@ func initSandboxTool(s *server.MCPServer, store *env.EnvironmentStore, dryRun bo
 			if err != nil {
 				return mcp.NewToolResultError(err.Error()), nil
 			}
+			
+			// In dry-run mode, prepend a clear notice to the result
+			if dryRun {
+				result = "⚠️  DRY RUN MODE - Command will NOT be executed:\n" + result
+			}
+			
 			return mcp.NewToolResultText(result), nil
 		})
 }
