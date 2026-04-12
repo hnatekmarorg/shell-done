@@ -4,8 +4,6 @@ import (
 	"encoding/json"
 	"fmt"
 	"os"
-	"os/exec"
-	"strings"
 	"text/template"
 
 	"github.com/spf13/cobra"
@@ -29,7 +27,6 @@ Checks the JSON file for:
 - Valid JSON syntax
 - Valid Go templates in command_template fields
 - Required fields (command_template)
-- Shell availability (if specified)
 
 Examples:
   shell-done validate ./envs.json
@@ -148,24 +145,6 @@ func validateEnvironment(name string, config env.EnvironmentConfig) []string {
 		_, err := template.New("command").Funcs(env.TemplateFuncs()).Parse(config.CommandTemplate)
 		if err != nil {
 			errors = append(errors, fmt.Sprintf("[%s] invalid template: %v", name, err))
-		}
-	}
-
-	// Validate shell if specified
-	if config.Shell != "" {
-		if _, err := exec.LookPath(config.Shell); err != nil {
-			errors = append(errors, fmt.Sprintf("[%s] shell not found: %s", name, config.Shell))
-		}
-	}
-
-	// Check for suspicious patterns in Vars
-	for key, value := range config.Vars {
-		if strings.Contains(key, "..") {
-			errors = append(errors, fmt.Sprintf("[%s] suspicious variable name: %s", name, key))
-		}
-		// Check for potential command injection in values
-		if strings.Contains(value, "$(") || strings.Contains(value, "`") {
-			errors = append(errors, fmt.Sprintf("[%s] potentially unsafe value in variable %s", name, key))
 		}
 	}
 

@@ -41,35 +41,35 @@ shell-done render <env_file> <env_name> <command> [flags]
 Basic rendering:
 
 ```bash
-shell-done render ./envs.json docker-dev "npm test"
+shell-done render ./docs/env.json docker-dev "npm test"
 ```
 
 With variable overrides:
 
 ```bash
-shell-done render ./envs.json docker-dev "npm test" --var NODE_ENV=test
+shell-done render ./docs/env.json docker-dev "npm test" --var NODE_ENV=test
 ```
 
 JSON output:
 
 ```bash
-shell-done render ./envs.json docker-dev "npm test" --json
+shell-done render ./docs/env.json docker-dev "npm test" --json
 ```
 
 **Output (plain text):**
 
 ```
-docker run --rm --tmpfs /tmp --cap-drop=ALL -v $(pwd):$(pwd) -w /app alpine:latest sh -c 'echo "bm1wIHRlc3Q=" | base64 -d | sh'
+docker run --rm --tmpfs /tmp --cap-drop=ALL -v $(pwd):$(pwd) -w /app alpine:latest sh -c 'echo "bnBtIHRlc3Q=" | base64 -d | sh'
 ```
 
 **Output (JSON):**
 
 ```json
 {
-  "command": "docker run --rm --tmpfs /tmp --cap-drop=ALL -v $(pwd):$(pwd) -w /app alpine:latest sh -c 'echo \"bm1wIHRlc3Q=\" | base64 -d | sh'",
+  "command": "docker run --rm --tmpfs /tmp --cap-drop=ALL -v $(pwd):$(pwd) -w /app alpine:latest sh -c 'echo \"bnBtIHRlc3Q=\" | base64 -d | sh'",
   "env": "docker-dev",
   "vars": {
-    "NODE_ENV": "test"
+    "NODE_ENV": "development"
   }
 }
 ```
@@ -95,7 +95,7 @@ shell-done run <env_file>
 Start with local config:
 
 ```bash
-shell-done run ./envs.json
+shell-done run ./docs/env.json
 ```
 
 Start with specific environment:
@@ -139,19 +139,23 @@ shell-done validate <env_file> [flags]
 Basic validation:
 
 ```bash
-shell-done validate ./envs.json
+shell-done validate ./docs/env.json
 ```
 
 JSON output:
 
 ```bash
-shell-done validate ./envs.json --json
+shell-done validate ./docs/env.json --json
 ```
 
 **Output (valid file, plain text):**
 
+```bash
+shell-done validate ./docs/env.json
 ```
-✅ All 2 environments are valid
+
+```
+✅ All 3 environments are valid
 ```
 
 **Output (invalid file, plain text):**
