@@ -20,7 +20,16 @@ Instead of building custom MCP servers for every platform, you define execution 
 
 - [CLI Reference](docs/cli.md) - Complete command documentation
 - [Configuration Cookbook](#configuration-cookbook) - Environment examples
-- [Security Notice](#-security-notice) - Important security information
+
+---
+
+## ⚠️ Security Notice
+
+**This tool is a router, not a sandbox. Security relies entirely on your configuration.**
+
+- `shell-done` does not limit CPU, memory, or network access.
+- The built-in `{{.Command | base64}}` pipeline prevents host-level injection, but it does **not** sanitize what happens *inside* the destination environment.
+- **Never** use a configuration that executes directly on your local host (e.g., `"command_template": "{{.Command}}"`) unless you fully trust the AI and accept the risk of local file deletion or system modification.
 
 ---
 
@@ -85,10 +94,18 @@ Add to your AI tool's MCP config. For example, for Claude Desktop:
 
 ## The AI's Perspective
 
-Once connected, your AI assistant will have access to a tool (e.g., `execute_command`) that accepts two parameters:
+Once connected, your AI assistant will have access to two tools:
+
+### `execute_command`
+
+Accepts two parameters:
 
 1. `environment`: The name of the environment from your JSON file (e.g., `"secure-docker"`).
 2. `command`: The raw shell command it wants to execute.
+
+### `list_environments`
+
+Returns a list of all configured environments with their descriptions, helping the AI choose the right environment for a given task.
 
 The AI does not need to know how to construct Docker, Kubernetes, or SSH commands. It just sends `"npm test"`, and `shell-done` handles the heavy lifting of wrapping and routing it.
 
@@ -107,6 +124,8 @@ Route the AI's commands directly into a specific K8s namespace and pod.
 ```json
 {
   "k8s-backend": {
+    "shell": "sh",
+    "description": "Backend API pod in the dev namespace. Use for database migrations, log inspection, and debugging.",
     "command_template": "kubectl exec -i my-backend-pod -n dev-namespace -- sh -c 'echo \"{{.Command | base64}}\" | base64 -d | sh'"
   }
 }
@@ -114,12 +133,18 @@ Route the AI's commands directly into a specific K8s namespace and pod.
 
 ### Example 2: Remote SSH Server
 
-Safely pipe commands to a remote machine over SSH.
+Safely pipe commands to a remote machine over SSH with custom environment variables.
 
 ```json
 {
   "remote-staging": {
-    "command_template": "ssh user@staging.server.internal 'echo \"{{.Command | base64}}\" | base64 -d | sh'"
+    "shell": "bash",
+    "description": "Staging server for integration testing. All commands run as the 'deploy' user.",
+    "vars": {
+      "APP_ENV": "staging",
+      "LOG_LEVEL": "info"
+    },
+    "command_template": "ssh user@staging.server.internal 'export APP_ENV={{.Vars.APP_ENV}} LOG_LEVEL={{.Vars.LOG_LEVEL}}; echo \"{{.Command | base64}}\" | base64 -d | bash'"
   }
 }
 ```
@@ -131,7 +156,30 @@ Pipe AI-generated JavaScript directly into a Node interpreter.
 ```json
 {
   "node-repl": {
-    "command_template": "echo \"{{.Command | base64}}\" | base64 -d | node"
+    "shell": "node",
+    "description": "Interactive Node.js REPL for JavaScript experimentation and debugging.",
+    "vars": {
+      "NODE_ENV": "development"
+    },
+    "command_template": "export NODE_ENV={{.Vars.NODE_ENV}}; echo \"{{.Command | base64}}\" | base64 -d | node"
+  }
+}
+```
+
+### Example 4: Docker with Custom Working Directory
+
+Run commands in an isolated Docker container with project-specific environment variables.
+
+```json
+{
+  "docker-dev": {
+    "shell": "sh",
+    "description": "Ephemeral Alpine container with project code mounted. Ideal for build and test commands.",
+    "vars": {
+      "WORKDIR": "/app",
+      "ALPINE_VERSION": "3.19"
+    },
+    "command_template": "docker run --rm --tmpfs /tmp --cap-drop=ALL -v $(pwd):{{.Vars.WORKDIR}} -w {{.Vars.WORKDIR}} alpine:{{.Vars.ALPINE_VERSION}} sh -c 'echo \"{{.Command | base64}}\" | base64 -d | sh'"
   }
 }
 ```
@@ -183,18 +231,6 @@ shell-done validate ./envs.json
 ```bash
 shell-done render ./envs.json secure-docker "npm test"
 ```
-
----
-
-## ⚠️ Security Notice
-
-**This tool is a router, not a sandbox. Security relies entirely on your configuration.**
-
-- `shell-done` does not limit CPU, memory, or network access.
-- The built-in `{{.Command | base64}}` pipeline prevents host-level injection, but it does **not** sanitize what happens *inside* the destination environment.
-- **Never** use a configuration that executes directly on your local host (e.g., `"command_template": "{{.Command}}"`) unless you fully trust the AI and accept the risk of local file deletion or system modification.
-
----
 
 ## Contributing & License
 
