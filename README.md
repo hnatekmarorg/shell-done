@@ -132,42 +132,7 @@ Route the AI's commands directly into a specific K8s namespace and pod.
 }
 ```
 
-### Example 2: Remote SSH Server
-
-Safely pipe commands to a remote machine over SSH with custom environment variables.
-
-```json
-{
-  "remote-staging": {
-    "shell": "bash",
-    "description": "Staging server for integration testing. All commands run as the 'deploy' user.",
-    "vars": {
-      "APP_ENV": "staging",
-      "LOG_LEVEL": "info"
-    },
-    "command_template": "ssh user@staging.server.internal 'export APP_ENV={{.Vars.APP_ENV}} LOG_LEVEL={{.Vars.LOG_LEVEL}}; echo \"{{.Command | base64}}\" | base64 -d | bash'"
-  }
-}
-```
-
-### Example 3: Node.js REPL
-
-Pipe AI-generated JavaScript directly into a Node interpreter.
-
-```json
-{
-  "node-repl": {
-    "shell": "node",
-    "description": "Interactive Node.js REPL for JavaScript experimentation and debugging.",
-    "vars": {
-      "NODE_ENV": "development"
-    },
-    "command_template": "export NODE_ENV={{.Vars.NODE_ENV}}; echo \"{{.Command | base64}}\" | base64 -d | node"
-  }
-}
-```
-
-### Example 4: Docker with Custom Working Directory
+### Example 2: Docker with Custom Working Directory
 
 Run commands in an isolated Docker container with project-specific environment variables.
 
@@ -185,7 +150,7 @@ Run commands in an isolated Docker container with project-specific environment v
 }
 ```
 
-### Example 5: Multi-Version Runtime Testing
+### Example 3: Multi-Version Runtime Testing
 
 Run the same code across different runtime versions in isolated containers.
 
