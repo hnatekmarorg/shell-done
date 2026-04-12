@@ -3,7 +3,6 @@ package tools
 import (
 	"context"
 	"fmt"
-	"os"
 
 	"github.com/mark3labs/mcp-go/mcp"
 	"github.com/mark3labs/mcp-go/server"
@@ -21,7 +20,7 @@ const (
 )
 
 // initSandboxTool initializes the sandbox tool on the given MCPServer
-func initSandboxTool(s *server.MCPServer, store *env.EnvironmentStore) {
+func initSandboxTool(s *server.MCPServer, store *env.EnvironmentStore, dryRun bool) {
 	envArg := mcp.WithString(envArgName,
 		mcp.Required(),
 		mcp.Description(envDesc))
@@ -48,7 +47,6 @@ func initSandboxTool(s *server.MCPServer, store *env.EnvironmentStore) {
 			if env == nil {
 				return mcp.NewToolResultError(fmt.Sprintf("Env %s not found", envName)), nil
 			}
-			_, dryRun := os.LookupEnv("DRY_RUN")
 			result, err := env.Run(command, dryRun)
 			if err != nil {
 				return mcp.NewToolResultError(err.Error()), nil

@@ -7,7 +7,7 @@ import (
 )
 
 // Init initializes all tools on the given MCPServer
-func Init(s *server.MCPServer, store *env.EnvironmentStore) {
-	initSandboxTool(s, store)
+func Init(s *server.MCPServer, store *env.EnvironmentStore, dryRun bool) {
+	initSandboxTool(s, store, dryRun)
 	initListEnvironmentsTool(s, store)
 }

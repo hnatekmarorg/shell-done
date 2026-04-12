@@ -7,11 +7,14 @@ import (
 
 	mcpserver "github.com/mark3labs/mcp-go/server"
 
-	"github.com/hnatekmarorg/shell-done/env"
 	"github.com/hnatekmarorg/shell-done/server"
 )
 
 // runCmd represents the run command
+var (
+	dryRun bool
+)
+
 var runCmd = &cobra.Command{
 	Use:   "run <env_file>",
 	Short: "Start MCP server with environment config",
@@ -22,18 +25,18 @@ and makes them available through the MCP protocol.
 
 Examples:
   shell-done run ./envs.json
-  shell-done run ./environments/dev.json`,
+  shell-done run ./environments/dev.json
+  shell-done run ./envs.json --dry-run`,
 	Args: cobra.ExactArgs(1),
 	RunE: func(cmd *cobra.Command, args []string) error {
 		envFile := args[0]
 
 		store, err := server.LoadEnvironmentsAsStore(envFile)
 		if err != nil {
-			fmt.Fprintf(cmd.ErrOrStderr(), "Warning: failed to load environments: %v\n", err)
-			store = env.NewEnvironmentStore(make([]*env.Env, 0))
+			return fmt.Errorf("failed to load environments: %w", err)
 		}
 
-		s := server.NewMCPServer(store.GetAll())
+		s := server.NewMCPServer(store.GetAll(), dryRun)
 
 		if err := mcpserver.ServeStdio(s); err != nil {
 			return fmt.Errorf("server error: %w", err)
@@ -43,5 +46,6 @@ Examples:
 }
 
 func init() {
+	runCmd.Flags().BoolVar(&dryRun, "dry-run", false, "Print commands without executing them")
 	rootCmd.AddCommand(runCmd)
 }

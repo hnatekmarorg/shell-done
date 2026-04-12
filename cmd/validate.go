@@ -69,17 +69,17 @@ func Validate(opts ValidateOptions) error {
 
 	var envConfigs map[string]env.EnvironmentConfig
 	if err := json.Unmarshal(data, &envConfigs); err != nil {
-		if opts.JSONOutput {
-			result := ValidationResult{
-				Valid:  false,
-				File:   opts.EnvFile,
-				Errors: []string{fmt.Sprintf("Invalid JSON: %v", err)},
-			}
-			printJSONResult(result)
-			return nil
+		result := ValidationResult{
+			Valid:  false,
+			File:   opts.EnvFile,
+			Errors: []string{fmt.Sprintf("Invalid JSON: %v", err)},
 		}
-		fmt.Printf("❌ Invalid JSON: %v\n", err)
-		return nil
+		if opts.JSONOutput {
+			printJSONResult(result)
+		} else {
+			fmt.Printf("❌ Invalid JSON: %v\n", err)
+		}
+		return fmt.Errorf("validation failed")
 	}
 
 	// Validate each environment
@@ -115,12 +115,16 @@ func Validate(opts ValidateOptions) error {
 
 	if opts.JSONOutput {
 		printJSONResult(result)
+		if !result.Valid {
+			return fmt.Errorf("validation failed")
+		}
 		return nil
 	}
 
 	// Plain text output
 	if result.Valid {
 		fmt.Printf("✅ %s\n", result.Message)
+		return nil
 	} else {
 		fmt.Printf("❌ Validation failed with %d error(s):\n", len(allErrors))
 		for _, errMsg := range allErrors {
@@ -130,7 +134,7 @@ func Validate(opts ValidateOptions) error {
 			validCount, len(invalidEnvs), len(envConfigs))
 	}
 
-	return nil
+	return fmt.Errorf("validation failed")
 }
 
 // validateEnvironment validates a single environment configuration

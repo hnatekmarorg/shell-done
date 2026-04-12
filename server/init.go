@@ -11,11 +11,11 @@ import (
 	"github.com/hnatekmarorg/shell-done/tools"
 )
 
-func NewMCPServer(envs []*env.Env) *server.MCPServer {
+func NewMCPServer(envs []*env.Env, dryRun bool) *server.MCPServer {
 	store := env.NewEnvironmentStore(envs)
 	s := server.NewMCPServer("shell-done", "1.0.0", server.WithToolCapabilities(false), server.WithRecovery())
 
-	tools.Init(s, store)
+	tools.Init(s, store, dryRun)
 
 	return s
 }
@@ -52,7 +52,7 @@ func LoadEnvironmentsAsStore(path string) (*env.EnvironmentStore, error) {
 	}
 
 	if _, err := os.Stat(path); os.IsNotExist(err) {
-		return env.NewEnvironmentStore(make([]*env.Env, 0)), nil
+		return nil, fmt.Errorf("environments file not found: %s", path)
 	}
 
 	envs, err := env.LoadFromFile(path)
