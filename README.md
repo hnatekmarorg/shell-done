@@ -16,12 +16,20 @@ Instead of building custom MCP servers for every platform, you define execution 
 
 ---
 
+## Documentation
+
+- [CLI Reference](docs/cli.md) - Complete command documentation
+- [Configuration Cookbook](#configuration-cookbook) - Environment examples
+- [Security Notice](#-security-notice) - Important security information
+
+---
+
 ## Why shell-done?
 
-* **Infrastructure Agnostic:** If you can trigger it via a CLI, `shell-done` can route AI commands to it.
-* **Smart Anti-Injection:** Built-in `base64` template pipelines prevent the AI from accidentally (or maliciously) injecting host-level shell metacharacter attacks.
-* **Granular Contexts:** Define multiple environments (e.g., `local-sandbox`, `k8s-dev`, `prod-ssh`) and let the AI pick the right one.
-* **Dry-Run Rendering:** Test exactly how an AI's command will expand in your template before connecting it to an MCP client.
+- **Infrastructure Agnostic:** If you can trigger it via a CLI, `shell-done` can route AI commands to it.
+- **Smart Anti-Injection:** Built-in `base64` template pipelines prevent the AI from accidentally (or maliciously) injecting host-level shell metacharacter attacks.
+- **Granular Contexts:** Define multiple environments (e.g., `local-sandbox`, `k8s-dev`, `prod-ssh`) and let the AI pick the right one.
+- **Dry-Run Rendering:** Test exactly how an AI's command will expand in your template before connecting it to an MCP client.
 
 ---
 
@@ -56,9 +64,9 @@ Add the server to your AI tool's MCP configuration. For Claude Desktop:
 
 Add to your AI tool's MCP config. For example, for Claude Desktop:
 
-* **macOS**: `~/Library/Application Support/Claude/claude_desktop_config.json`
-* **Linux**: `~/.config/Claude/claude_desktop_config.json`
-* **Windows**: `%APPDATA%\Claude\claude_desktop_config.json`
+- **macOS**: `~/Library/Application Support/Claude/claude_desktop_config.json`
+- **Linux**: `~/.config/Claude/claude_desktop_config.json`
+- **Windows**: `%APPDATA%\Claude\claude_desktop_config.json`
 
 ```json
 {
@@ -130,28 +138,28 @@ Pipe AI-generated JavaScript directly into a Node interpreter.
 
 ---
 
-## 💻 CLI Usage
+## CLI Usage
 
-### Preview with `render`
+See the [CLI Reference](docs/cli.md) for complete documentation on all commands.
 
-Always test your templates before exposing them to the AI. The `render` command shows you exactly how the final string will look.
+### Quick Examples
+
+**Validate your configuration:**
 
 ```bash
-shell-done render my-envs.json secure-docker "rm -rf /"
+shell-done validate ./envs.json
 ```
 
-*Output preview:*
+**Preview command expansion:**
 
 ```bash
-docker run --rm --tmpfs /tmp --cap-drop=ALL -v $(pwd):$(pwd) -w /app alpine:latest sh -c 'echo "cm0gLXJmIC8=" | base64 -d | sh'
+shell-done render ./envs.json secure-docker "npm test"
 ```
 
-### Start Server with `run`
-
-Used by the MCP client to start the server.
+**Start the MCP server:**
 
 ```bash
-shell-done run my-envs.json
+shell-done run ./envs.json
 ```
 
 ---
@@ -160,10 +168,9 @@ shell-done run my-envs.json
 
 **This tool is a router, not a sandbox. Security relies entirely on your configuration.**
 
-* `shell-done` does not limit CPU, memory, or network access.
-* The built-in `{{.Command | base64}}` pipeline prevents host-level injection, but it does **not** sanitize what happens *inside* the destination environment.
-* **Never** use a configuration that executes directly on your local host (e.g., `"command_template": "{{.Command}}"`) unless you fully trust the AI and accept the risk of local file deletion or system modification.
-* When using Docker, strongly consider including `--network none` if the AI does not strictly need internet access.
+- `shell-done` does not limit CPU, memory, or network access.
+- The built-in `{{.Command | base64}}` pipeline prevents host-level injection, but it does **not** sanitize what happens *inside* the destination environment.
+- **Never** use a configuration that executes directly on your local host (e.g., `"command_template": "{{.Command}}"`) unless you fully trust the AI and accept the risk of local file deletion or system modification.
 
 ---
 
