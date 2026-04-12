@@ -1,6 +1,6 @@
 <div align="center">
 
-![shell-done](docs/logo.png)
+![shell-done](docs/logo.jpeg)
 
 </div>
 
