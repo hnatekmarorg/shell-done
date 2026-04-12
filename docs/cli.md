@@ -2,15 +2,19 @@
 
 Complete reference for all `shell-done` command-line commands.
 
-## Global Flags
+## Flags
 
-These flags are available for all commands:
+### `--json`
 
-| Flag | Type | Description |
-|------|------|-------------|
-| `--json` | boolean | Output as JSON instead of plain text |
-| `--var` | string[] | Override environment variable (key=value format, can be used multiple times) |
-| `--help` | boolean | Show help for command |
+Output as JSON instead of plain text. Available for commands that produce output.
+
+### `--var <key=value>`
+
+Override environment variable (can be used multiple times). Available for commands that support variable overrides.
+
+### `--help`
+
+Show help for command.
 
 ---
 
