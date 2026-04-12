@@ -8,14 +8,7 @@ body:
       value: |
         Thanks for taking the time to fill out this bug report!
 
-  - type: input
-    id: version
-    attributes:
-      label: shell-done Version
-      description: What version of shell-done are you running?
-      placeholder: "e.g., v1.2.3 or commit hash"
-    validations:
-      required: true
+        **Version Info:** Run `shell-done --help` or `shell-done version` to get version, commit hash, and build date. Include this in your report below.
 
   - type: dropdown
     id: os
