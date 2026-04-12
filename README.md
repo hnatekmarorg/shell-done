@@ -138,9 +138,37 @@ Pipe AI-generated JavaScript directly into a Node interpreter.
 
 ---
 
-## CLI Usage
+## Environment Configuration Reference
 
-See the [CLI Reference](docs/cli.md) for complete documentation on all commands.
+### Structure
+
+```json
+{
+  "<env_name>": {
+    "shell": "string (optional)",
+    "vars": { "key": "value" },
+    "description": "string (optional)",
+    "command_template": "string (required)"
+  }
+}
+```
+
+### Fields
+
+| Field | Type | Required | Description |
+|-------|------|----------|-------------|
+| `shell` | string | No | Shell to use for execution (default: `bash`) |
+| `vars` | object | No | Environment variables available in templates |
+| `description` | string | No | Context passed to the AI agent about this environment |
+| `command_template` | string | **Yes** | Go template for the command to execute |
+
+### Template Variables
+
+- `{{.Command}}` - The command being executed
+- `{{.Vars.KEY}}` - Access environment variables defined in `vars`
+- `{{.Command \| base64}}` - Base64 encode the command (for secure piping)
+
+---
 
 ### Quick Examples
 
@@ -154,12 +182,6 @@ shell-done validate ./envs.json
 
 ```bash
 shell-done render ./envs.json secure-docker "npm test"
-```
-
-**Start the MCP server:**
-
-```bash
-shell-done run ./envs.json
 ```
 
 ---

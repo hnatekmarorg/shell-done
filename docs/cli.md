@@ -185,38 +185,6 @@ Summary: 1 valid, 2 invalid out of 3 environments
 
 ---
 
-## Environment Configuration Reference
-
-### Structure
-
-```json
-{
-  "<env_name>": {
-    "shell": "string (optional)",
-    "vars": { "key": "value" },
-    "description": "string (optional)",
-    "command_template": "string (required)"
-  }
-}
-```
-
-### Fields
-
-| Field | Type | Required | Description |
-|-------|------|----------|-------------|
-| `shell` | string | No | Shell to use for execution (default: `bash`) |
-| `vars` | object | No | Environment variables available in templates |
-| `description` | string | No | Human-readable description of the environment |
-| `command_template` | string | **Yes** | Go template for the command to execute |
-
-### Template Variables
-
-- `{{.Command}}` - The command being executed
-- `{{.Vars.KEY}}` - Access environment variables defined in `vars`
-- `{{.Command \| base64}}` - Base64 encode the command (for secure piping)
-
----
-
 ## Exit Codes
 
 | Code | Meaning |
@@ -224,57 +192,6 @@ Summary: 1 valid, 2 invalid out of 3 environments
 | 0 | Success |
 | 1 | Error (displayed on stderr) |
 
----
-
-## Common Use Cases
-
-### 1. Test Your Configuration
-
-Before connecting to an MCP client, validate and test your environments:
-
-```bash
-# Validate the file
-shell-done validate ./envs.json
-
-# Test command expansion
-shell-done render ./envs.json docker-dev "npm test"
-```
-
-### 2. Debug Template Issues
-
-Use `render` with `--json` to see the exact output:
-
-```bash
-shell-done render ./envs.json docker-dev "npm test" --json
-```
-
-### 3. Override Variables Temporarily
-
-Test different configurations without modifying the file:
-
-```bash
-shell-done render ./envs.json docker-dev "npm test" --var NODE_ENV=production
-```
-
-### 4. Integrate with MCP Client
-
-Add to your MCP client configuration:
-
-```json
-{
-  "mcpServers": {
-    "shell-done": {
-      "command": "shell-done",
-      "args": ["run", "/absolute/path/to/envs.json"]
-    }
-  }
-}
-```
-
----
-
 ## See Also
 
 - [README.md](../README.md) - Project overview and quick start
-- [Environment Configuration](#environment-configuration-reference) - JSON structure and fields
-- [Template Functions](#template-variables) - Available template functions
