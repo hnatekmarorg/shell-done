@@ -238,7 +238,7 @@ The AI can now benchmark code across Python versions—no manual setup required.
 
 - `{{.Command}}` - The command being executed
 - `{{.Vars.KEY}}` - Access environment variables defined in `vars`
-- `{{.Command \| base64}}` - Base64 encode the command (for secure piping)
+- `{{.Command | base64}}` - Base64 encode the command (for secure piping)
 
 ---
 
