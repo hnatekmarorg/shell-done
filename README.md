@@ -120,14 +120,14 @@ Environment files are JSON maps containing named configurations. You have access
 
 ### Example 1: Kubernetes Pod Routing
 
-Route the AI's commands directly into a specific K8s namespace and pod.
+Run commands in a new Kubernetes pod with a specific kubeconfig.
 
 ```json
 {
   "k8s-backend": {
     "shell": "sh",
     "description": "Backend API pod in the dev namespace. Use for database migrations, log inspection, and debugging.",
-    "command_template": "kubectl exec -i my-backend-pod -n dev-namespace -- sh -c 'echo \"{{.Command | base64}}\" | base64 -d | sh'"
+    "command_template": "KUBECONFIG=<PATH TO KUBECONFIG> kubectl run -i --rm job --image=alpine:latest --restart=Never -- sh -c 'echo {{.Command | base64}} | base64 -d | sh'"     
   }
 }
 ```
