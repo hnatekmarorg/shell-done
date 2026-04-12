@@ -6,59 +6,59 @@
 
 [![Go](https://img.shields.io/badge/Go-1.26.1+-00ADD8?logo=go)](https://go.dev)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
-![GitHub Release](https://img.shields.io/github/v/release/hnatekmarorg/shell-done)
+[![GitHub Release](https://img.shields.io/github/v/release/hnatekmarorg/shell-done)](https://github.com/hnatekmarorg/shell-done/releases)
 
 > Execute first, panic later... Strong protection against shell shock.
 
-**shell-done** is an MCP server that executes commands with configurable environment contexts. Define environments in JSON, then run commands locally, in Docker, over SSH, or in any setup you configure.
+**shell-done** is a universal Model Context Protocol (MCP) server that acts as an agnostic routing layer between AI assistants and your infrastructure.
+
+Instead of building custom MCP servers for every platform, you define execution environments using Go templates in a JSON file. The AI simply asks to run a command, and `shell-done` wraps it, encodes it, and routes it to **Docker, Kubernetes, remote SSH servers, local VMs, or anywhere else.**
 
 ---
 
-## ⚠️ Security Notice
+## Why shell-done?
 
-**This tool executes arbitrary commands. Security is your responsibility.**
-
-shell-done does a few things:
-- Executes commands with environment variables
-- Supports Go templates for command construction
-- Configures different execution contexts (local, Docker, SSH)
-- Provides a base64 encoding helper for shell safety
-
-What it doesn't do:
-- Provide sandboxing or isolation
-- Validate or sanitize input
-- Limit resource usage (CPU, memory, time)
-- Prevent malicious commands
-
-**Before using with AI-generated commands:**
-
-1. Review the environment's `command_template`
-2. Ensure it includes security hardening (read-only fs, dropped capabilities, etc.)
-3. Test with `shell-done render` first
-4. Understand the attack surface of your configuration
+* **Infrastructure Agnostic:** If you can trigger it via a CLI, `shell-done` can route AI commands to it.
+* **Smart Anti-Injection:** Built-in `base64` template pipelines prevent the AI from accidentally (or maliciously) injecting host-level shell metacharacter attacks.
+* **Granular Contexts:** Define multiple environments (e.g., `local-sandbox`, `k8s-dev`, `prod-ssh`) and let the AI pick the right one.
+* **Dry-Run Rendering:** Test exactly how an AI's command will expand in your template before connecting it to an MCP client.
 
 ---
 
 ## Quick Start
 
-**1. Install:**
+### 1. Install
 
 ```bash
 go install github.com/hnatekmarorg/shell-done@latest
 export PATH=$PATH:$(go env GOPATH)/bin
 ```
 
-**2. Create Environment File:**
+### 2. Create your Environment Config
 
-Copy the secure configuration from the [Security](#security) section below into a file like `my-envs.json`.
+Create a `my-envs.json` file. This is where you define your execution routing.
 
-**3. Configure MCP:**
+```json
+{
+  "secure-docker": {
+    "shell": "sh",
+    "description": "A secure, ephemeral Alpine Linux container.",
+    "command_template": "docker run --rm --tmpfs /tmp --cap-drop=ALL -v $(pwd):$(pwd) -w /app alpine:latest sh -c 'echo \"{{.Command | base64}}\" | base64 -d | sh'"
+  }
+}
+```
+
+*(See the **Cookbook** below for Kubernetes, SSH, and more examples).*
+
+### 3. Connect to your AI Assistant
+
+Add the server to your AI tool's MCP configuration. For Claude Desktop:
 
 Add to your AI tool's MCP config. For example, for Claude Desktop:
 
-- **macOS**: `~/Library/Application Support/Claude/claude_desktop_config.json`
-- **Linux**: `~/.config/Claude/claude_desktop_config.json`
-- **Windows**: `%APPDATA%\Claude\claude_desktop_config.json`
+* **macOS**: `~/Library/Application Support/Claude/claude_desktop_config.json`
+* **Linux**: `~/.config/Claude/claude_desktop_config.json`
+* **Windows**: `%APPDATA%\Claude\claude_desktop_config.json`
 
 ```json
 {
@@ -71,124 +71,106 @@ Add to your AI tool's MCP config. For example, for Claude Desktop:
 }
 ```
 
-> **Note:** Use absolute paths. Restart your AI tool after configuration.
+> **Note:** Use absolute paths. Restart your AI tool after saving the configuration.
 
 ---
 
-## CLI Commands
+## The AI's Perspective
 
-### `render` - Preview Command Expansion
+Once connected, your AI assistant will have access to a tool (e.g., `execute_command`) that accepts two parameters:
 
-Test how a command will be constructed before execution:
+1. `environment`: The name of the environment from your JSON file (e.g., `"secure-docker"`).
+2. `command`: The raw shell command it wants to execute.
 
-```bash
-shell-done render <env_file> <env_name> <command> [--var KEY=VALUE] [--json]
-```
-
-**Example:**
-
-```bash
-shell-done render my-envs.json secure "npm test"
-shell-done render my-envs.json secure "npm test" --var NODE_ENV=test --json
-```
-
-### `run` - Start MCP Server
-
-```bash
-shell-done run <env_file>
-```
+The AI does not need to know how to construct Docker, Kubernetes, or SSH commands. It just sends `"npm test"`, and `shell-done` handles the heavy lifting of wrapping and routing it.
 
 ---
 
-## Environment Configuration
+## Configuration Cookbook
 
-Environment files are JSON with named configurations:
+Environment files are JSON maps containing named configurations. You have access to template variables like `{{.Command}}` and `{{.Vars.KEY}}`.
+
+> **Important Base64 Note:** The examples below use GNU/Linux `base64 -d` for decoding. If your execution environment is macOS or BSD, you must change this to `base64 -D` (or `base64 --decode`).
+
+### Example 1: Kubernetes Pod Routing
+
+Route the AI's commands directly into a specific K8s namespace and pod.
 
 ```json
 {
-  "environment-name": {
-    "shell": "bash",
-    "vars": { "KEY": "value" },
-    "description": "What this environment does",
-    "command_template": "How to execute the command"
+  "k8s-backend": {
+    "command_template": "kubectl exec -i my-backend-pod -n dev-namespace -- sh -c 'echo \"{{.Command | base64}}\" | base64 -d | sh'"
   }
 }
 ```
 
-**Fields:**
+### Example 2: Remote SSH Server
 
-- `shell` (optional): Shell to use, defaults to `bash`
-- `vars` (optional): Environment variables passed to the command
-- `description` (optional): Human-readable description
-- `command_template` (required): Go template for command construction
-
-**Template Variables:**
-
-- `{{.Command}}` - The command to execute
-- `{{.Vars.KEY}}` - Environment variable value
-- `{{.Command | base64}}` - Base64-encoded command (for safe shell inclusion)
-
----
-
-## Security
-
-**shell-done executes commands. Use the secure configuration below for AI-generated commands.**
-
-### Secure Default (Recommended)
-
-Create your environment file with this configuration:
+Safely pipe commands to a remote machine over SSH.
 
 ```json
 {
-  "secure": {
-    "shell": "sh",
-    "command_template": "docker run --rm --tmpfs /tmp --cap-drop=ALL -v $(pwd):$(pwd) -w /app alpine:latest sh -c 'echo \"{{.Command | base64}}\" | base64 -d | sh'"
+  "remote-staging": {
+    "command_template": "ssh user@staging.server.internal 'echo \"{{.Command | base64}}\" | base64 -d | sh'"
   }
 }
 ```
 
-**Use the `secure` environment name** in your MCP configuration when working with AI-generated commands.
+### Example 3: Node.js REPL
 
-### What This Protects Against
+Pipe AI-generated JavaScript directly into a Node interpreter.
 
-- `base64` encoding prevents shell metacharacter injection (quotes, pipes, `&&`)
-- `--cap-drop=ALL` prevents privilege escalation attacks
-
-### What It Doesn't Prevent
-
-- Network attacks (container can still make outbound requests)
-- Resource exhaustion (no CPU/memory limits)
-- Reading your files (read-only volumes can still be read)
-
-### Testing Your Configuration
-
-Before connecting to your AI assistant, test with the CLI:
-
-```bash
-# Preview how a command will be executed
-shell-done render ./my-envs.json secure "echo hello"
-
-# Verify the output looks safe before using in MCP
+```json
+{
+  "node-repl": {
+    "command_template": "echo \"{{.Command | base64}}\" | base64 -d | node"
+  }
+}
 ```
 
 ---
 
-## Troubleshooting
+## 💻 CLI Usage
 
-- **`shell-done: command not found`** → `export PATH=$PATH:$(go env GOPATH)/bin`
-- **Command fails on Windows** → Use WSL or configure for PowerShell
-- **MCP not connecting** → Verify absolute path, restart AI tool
-- **Permission denied in Docker** → Add `--tmpfs /tmp` or use writable volume
-- **Command hangs** → Add timeout to your Docker command
+### Preview with `render`
+
+Always test your templates before exposing them to the AI. The `render` command shows you exactly how the final string will look.
+
+```bash
+shell-done render my-envs.json secure-docker "rm -rf /"
+```
+
+*Output preview:*
+
+```bash
+docker run --rm --tmpfs /tmp --cap-drop=ALL -v $(pwd):$(pwd) -w /app alpine:latest sh -c 'echo "cm0gLXJmIC8=" | base64 -d | sh'
+```
+
+### Start Server with `run`
+
+Used by the MCP client to start the server.
+
+```bash
+shell-done run my-envs.json
+```
 
 ---
 
-## Contributing
+## ⚠️ Security Notice
+
+**This tool is a router, not a sandbox. Security relies entirely on your configuration.**
+
+* `shell-done` does not limit CPU, memory, or network access.
+* The built-in `{{.Command | base64}}` pipeline prevents host-level injection, but it does **not** sanitize what happens *inside* the destination environment.
+* **Never** use a configuration that executes directly on your local host (e.g., `"command_template": "{{.Command}}"`) unless you fully trust the AI and accept the risk of local file deletion or system modification.
+* When using Docker, strongly consider including `--network none` if the AI does not strictly need internet access.
+
+---
+
+## Contributing & License
 
 1. Fork the repository
 2. Create a feature branch
 3. Submit a pull request
 
-## License
-
-[MIT](LICENSE)
+[MIT License](LICENSE).
