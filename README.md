@@ -58,6 +58,8 @@ Download the latest binary for your platform from the [GitHub Releases](https://
 
 > **Note:** Binaries are platform-specific. Choose the appropriate release for your OS and architecture (e.g., `shell-done-linux-amd64`, `shell-done-darwin-arm64`, etc.).
 
+> **Cross-Platform Default:** On Windows, `shell-done` defaults to PowerShell with the `-Command` flag. On Unix-like systems (Linux, macOS), it defaults to `bash` with the `-c` flag.
+
 ### 2. Create your Environment Config
 
 Create a `my-envs.json` file. This is where you define your execution routing.
@@ -194,7 +196,8 @@ The AI can now benchmark code across Python versions—no manual setup required.
 
 | Field | Type | Required | Description |
 |-------|------|----------|-------------|
-| `shell` | string | No | Shell to use for execution (default: `bash`) |
+| `shell` | string | No | Shell to use for execution (default: OS-specific: `bash` on Unix, `powershell` on Windows) |
+| `shell_flag` | string | No | Command flag for the shell (auto-detected if omitted: `-c` for bash/sh/zsh, `/c` for cmd.exe, `-Command` for PowerShell) |
 | `vars` | object | No | Environment variables available in templates |
 | `description` | string | No | Context passed to the AI agent about this environment |
 | `command_template` | string | **Yes** | Go template for the command to execute |
@@ -204,6 +207,28 @@ The AI can now benchmark code across Python versions—no manual setup required.
 - `{{.Command}}` - The command being executed
 - `{{.Vars.KEY}}` - Access environment variables defined in `vars`
 - `{{.Command | base64}}` - Base64 encode the command (for secure piping)
+
+### Cross-Platform Shell Support
+
+The `shell_flag` field specifies how to pass a command string to the shell. If omitted, `shell-done` auto-detects the appropriate flag based on the shell name:
+
+| Shell | Auto-detected Flag |
+|-------|-------------------|
+| `bash`, `sh`, `zsh`, `fish` | `-c` |
+| `cmd.exe`, `cmd` | `/c` |
+| `powershell`, `pwsh` | `-Command` |
+
+For explicit control or non-standard shells, specify `shell_flag` directly:
+
+```json
+{
+  "custom-shell": {
+    "shell": "dash",
+    "shell_flag": "-c",
+    "command_template": "{{.Command | base64}}"
+  }
+}
+```
 
 ---
 

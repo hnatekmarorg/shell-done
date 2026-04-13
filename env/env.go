@@ -7,12 +7,14 @@ import (
 	"fmt"
 	"os"
 	"os/exec"
+	"runtime"
 	"text/template"
 )
 
 // EnvironmentConfig represents the JSON structure for environment configuration
 type EnvironmentConfig struct {
 	Shell           string            `json:"shell"`
+	ShellFlag       string            `json:"shell_flag,omitempty"`
 	Vars            map[string]string `json:"vars"`
 	Description     string            `json:"description"`
 	CommandTemplate string            `json:"command_template"`
@@ -22,6 +24,7 @@ type EnvironmentConfig struct {
 type Env struct {
 	commandTemplate *template.Template
 	shell           string
+	shellFlag       string
 	vars            map[string]string
 	description     string
 	name            string
@@ -34,13 +37,15 @@ func newFromConfig(name string, config EnvironmentConfig) (*Env, error) {
 		return nil, fmt.Errorf("invalid template for %s: %w", name, err)
 	}
 	shell := config.Shell
+	shellFlag := config.ShellFlag
 	if shell == "" {
-		shell = getDefaultShell()
+		shell, shellFlag = getDefaultShell()
 	}
 	return &Env{
 		name:            name,
 		commandTemplate: t,
 		shell:           shell,
+		shellFlag:       shellFlag,
 		vars:            config.Vars,
 		description:     config.Description,
 	}, nil
@@ -85,13 +90,26 @@ func NewWithConfig(name string, command string, shell string, vars map[string]st
 	if err != nil {
 		return nil, fmt.Errorf("invalid template: %w", err)
 	}
+	shellFlag := ""
 	if shell == "" {
-		shell = getDefaultShell()
+		shell, shellFlag = getDefaultShell()
+	} else {
+		// If shell is specified but no flag, try to determine appropriate flag
+		// This maintains backward compatibility with existing configs
+		switch shell {
+		case "bash", "sh", "zsh", "fish":
+			shellFlag = "-c"
+		case "cmd.exe", "cmd":
+			shellFlag = "/c"
+		case "powershell", "pwsh":
+			shellFlag = "-Command"
+		}
 	}
 	return &Env{
 		name:            name,
 		commandTemplate: t,
 		shell:           shell,
+		shellFlag:       shellFlag,
 		vars:            vars,
 	}, nil
 }
@@ -108,10 +126,25 @@ func TemplateFuncs() template.FuncMap {
 	}
 }
 
-// getDefaultShell returns the default shell based on OS
-func getDefaultShell() string {
-	// TODO: Check runtime.GOOS here, but for now default to bash
-	return "bash"
+// shellConfig holds shell and its command flag for the current OS
+type shellConfig struct {
+	shell string
+	flag  string
+}
+
+// getDefaultShell returns the default shell and flag based on OS
+func getDefaultShell() (string, string) {
+	switch runtime.GOOS {
+	case "windows":
+		// Prefer PowerShell on Windows, fallback to cmd.exe
+		if _, err := exec.LookPath("powershell"); err == nil {
+			return "powershell", "-Command"
+		}
+		return "cmd.exe", "/c"
+	default:
+		// Unix-like systems (Linux, macOS, etc.)
+		return "bash", "-c"
+	}
 }
 
 // Run executes the command in the configured environment.
@@ -123,19 +156,29 @@ func (e *Env) Run(command string, dryRun bool) (string, error) {
 	}
 
 	shell := e.shell
-	if shell == "" {
-		shell = getDefaultShell()
-	}
+	shellFlag := e.shellFlag
 
 	if dryRun {
-		displayCmd := fmt.Sprintf("Would execute: %s -c %q", shell, expandedCommand)
+		if shellFlag != "" {
+			displayCmd := fmt.Sprintf("Would execute: %s %s %q", shell, shellFlag, expandedCommand)
+			if len(e.vars) > 0 {
+				displayCmd += fmt.Sprintf(" with vars: %v", e.vars)
+			}
+			return displayCmd, nil
+		}
+		displayCmd := fmt.Sprintf("Would execute: %s %q", shell, expandedCommand)
 		if len(e.vars) > 0 {
 			displayCmd += fmt.Sprintf(" with vars: %v", e.vars)
 		}
 		return displayCmd, nil
 	}
 
-	cmd := exec.Command(shell, "-c", expandedCommand)
+	var cmd *exec.Cmd
+	if shellFlag != "" {
+		cmd = exec.Command(shell, shellFlag, expandedCommand)
+	} else {
+		cmd = exec.Command(shell, expandedCommand)
+	}
 
 	if len(e.vars) > 0 {
 		cmd.Env = os.Environ()
